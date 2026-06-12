@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sun Shave — لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --black:#070705;--dark:#0E0E08;--card:#141410;--card2:#1A1A12;
+  --gold:#C9A84C;--gold2:#E8C96A;--gold3:#F5E199;--gold-dim:#7A6020;
+  --text:#F0E8D0;--muted:#706858;--border:#222218;--border2:#2E2E1E;
+  --green:#2E6030;--red:#6B2020;
+}
+body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--black);color:var(--text);min-height:100vh;}
+.app{padding-bottom:90px;}
+
+/* ─── LOGIN SCREEN ─── */
+.login-screen{position:fixed;inset:0;background:var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;padding:20px;}
+.login-logo{margin-bottom:12px;}
+.login-title{font-family:'Cinzel',serif;font-size:22px;font-weight:900;background:linear-gradient(180deg,var(--gold3),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:3px;text-align:center;}
+.login-sub{font-size:10px;letter-spacing:4px;color:var(--muted);margin-bottom:24px;text-align:center;}
+.login-box{width:100%;max-width:300px;background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:20px 18px;}
+.linp{width:100%;background:var(--black);border:1px solid var(--border2);border-radius:8px;padding:11px 13px;font-family:'Cairo',sans-serif;font-size:14px;color:var(--text);outline:none;margin-bottom:10px;}
+.linp:focus{border-color:rgba(201,168,76,0.4);}
+.linp::placeholder{color:var(--muted);}
+.login-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--gold-dim),var(--gold));color:var(--black);border:none;border-radius:8px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:900;cursor:pointer;margin-top:4px;}
+.login-btn:disabled{opacity:.4;cursor:not-allowed;}
+.login-err{font-size:11px;color:#EF5350;text-align:center;margin-top:8px;min-height:18px;}
+.login-lbl{font-size:10px;color:var(--muted);margin-bottom:5px;display:block;}
+.login-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;padding:3px 10px;border-radius:30px;margin-bottom:16px;}
+.badge-manager{background:rgba(201,168,76,0.1);color:var(--gold);border:1px solid rgba(201,168,76,0.2);}
+.badge-barber{background:rgba(46,96,48,0.1);color:#66BB6A;border:1px solid rgba(46,96,48,0.2);}
+
+/* ─── HEADER ─── */
+.hdr{background:linear-gradient(160deg,var(--dark),var(--card));border-bottom:1px solid var(--border2);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;}
+.hdr-left{display:flex;align-items:center;gap:10px;}
+.hdr-brand{font-family:'Cinzel',serif;font-size:16px;font-weight:900;background:linear-gradient(180deg,var(--gold3),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hdr-sub{font-size:10px;color:var(--muted);margin-top:1px;}
+.hdr-badge{background:linear-gradient(135deg,var(--gold-dim),var(--gold));color:var(--black);font-weight:900;font-size:12px;padding:5px 14px;border-radius:30px;}
+.logout-btn{background:rgba(107,32,32,0.15);border:1px solid rgba(107,32,32,0.3);border-radius:8px;padding:7px 12px;color:#EF5350;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
+.sync-row{max-width:520px;margin:0 auto;padding:5px 16px;display:flex;justify-content:space-between;font-size:10px;color:var(--muted);}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block;margin-left:4px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* ─── TABS ─── */
+.tabs{display:flex;max-width:520px;margin:0 auto;border-bottom:1px solid var(--border2);overflow-x:auto;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:50px;padding:10px 5px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.tc{display:none;}
+.tc.active{display:block;}
+
+/* ─── MINI STATS ─── */
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:14px 16px 0;max-width:520px;margin:0 auto;}
+.mini-stat{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:12px 8px;text-align:center;}
+.ms-n{font-size:20px;font-weight:900;color:var(--gold);}
+.ms-l{font-size:9px;color:var(--muted);margin-top:2px;}
+
+/* ─── SECTIONS ─── */
+.sec{padding:14px 16px 0;max-width:520px;margin:0 auto;}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.sec-lbl{font-size:8px;font-weight:700;letter-spacing:4px;color:var(--gold-dim);}
+.sec-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.sm-btn{background:var(--card);border:1px solid var(--border2);border-radius:7px;color:var(--muted);font-family:'Cairo',sans-serif;font-size:10px;padding:5px 10px;cursor:pointer;}
+.sm-btn:hover{border-color:rgba(201,168,76,0.3);color:var(--gold);}
+
+/* ─── CARDS ─── */
+.card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:15px;margin-bottom:9px;}
+.card.late{border-color:rgba(107,32,32,0.5);background:rgba(107,32,32,0.05);}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px;}
+.date-tag{font-size:9px;color:var(--muted);background:var(--card2);border-radius:4px;padding:2px 7px;margin-bottom:4px;display:inline-block;}
+.c-name{font-size:16px;font-weight:900;color:var(--text);}
+.tag{font-size:9px;border-radius:30px;padding:2px 8px;margin-right:3px;display:inline-block;margin-top:3px;}
+.t-ok{color:#66BB6A;background:rgba(102,187,106,0.1);border:1px solid rgba(102,187,106,0.15);}
+.t-late{color:#EF5350;background:rgba(239,83,80,0.08);border:1px solid rgba(239,83,80,0.15);}
+.t-manual{color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15);}
+.time-chip{background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--gold2);white-space:nowrap;flex-shrink:0;}
+.cinfo{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;}
+.cinfo span{font-size:11px;color:var(--muted);}
+.acts{display:flex;gap:6px;}
+.wa-btn{flex:1;background:linear-gradient(135deg,#1B5E20,#2E7D32);color:#fff;border:none;border-radius:8px;padding:10px 8px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;}
+.wa-btn:disabled{background:rgba(27,94,32,0.2);color:rgba(27,94,32,0.4);cursor:default;}
+.done-btn{background:rgba(46,96,48,0.15);border:1px solid rgba(46,96,48,0.25);border-radius:8px;padding:10px 12px;color:#66BB6A;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;}
+.del-btn{background:rgba(107,32,32,0.15);border:1px solid rgba(107,32,32,0.25);border-radius:8px;padding:10px 12px;color:#EF5350;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;}
+.late-btn{width:100%;margin-top:7px;background:rgba(107,32,32,0.3);border:1px solid rgba(107,32,32,0.4);border-radius:8px;padding:10px;color:#EF5350;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;}
+.note-row{display:flex;gap:6px;margin-top:8px;}
+.note-inp{flex:1;background:var(--black);border:1px solid var(--border2);border-radius:7px;padding:7px 10px;font-family:'Cairo',sans-serif;font-size:12px;color:var(--text);outline:none;}
+.note-inp:focus{border-color:rgba(201,168,76,0.3);}
+.note-save{background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);border-radius:7px;padding:7px 12px;color:var(--gold);font-family:'Cairo',sans-serif;font-size:11px;cursor:pointer;}
+.wait-send-btn{width:100%;background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.15);border-radius:8px;padding:9px;color:var(--gold);font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;margin-top:7px;}
+
+/* SEARCH */
+.search{background:var(--black);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;font-family:'Cairo',sans-serif;font-size:13px;color:var(--text);width:100%;outline:none;margin-bottom:10px;}
+.search:focus{border-color:rgba(201,168,76,0.3);}
+
+/* DATE TABS */
+.dtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;}
+.dtabs::-webkit-scrollbar{display:none;}
+.dtab{background:var(--card);border:1px solid var(--border2);border-radius:7px;padding:6px 12px;color:var(--muted);font-family:'Cairo',sans-serif;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.dtab.active{background:rgba(201,168,76,0.1);border-color:var(--gold);color:var(--gold);font-weight:900;}
+
+/* STATS */
+.wkly{padding:14px 16px 0;max-width:520px;margin:0 auto;}
+.wcard{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:14px;margin-bottom:9px;}
+.wcard-title{font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:10px;}
+.wrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border2);}
+.wrow:last-child{border:none;}
+.wday{font-size:11px;color:var(--muted);min-width:90px;}
+.wcount{font-size:11px;font-weight:700;color:var(--gold);white-space:nowrap;}
+.wbar-wrap{flex:1;margin:0 8px;background:var(--card2);border-radius:3px;height:3px;}
+.wbar{height:3px;border-radius:3px;background:linear-gradient(to left,var(--gold-dim),var(--gold));}
+.rev-box{background:var(--card);border:1px solid rgba(201,168,76,0.1);border-radius:10px;padding:14px 16px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;}
+.stabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.stab{background:var(--card);border:1px solid var(--border2);border-radius:7px;padding:5px 12px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;font-family:'Cairo',sans-serif;}
+.stab.active{background:rgba(201,168,76,0.08);border-color:rgba(201,168,76,0.3);color:var(--gold);}
+
+/* SETTINGS */
+.scard{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:14px;margin-bottom:10px;}
+.stitle{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:12px;}
+.srow{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;}
+.slbl{font-size:10px;color:var(--muted);}
+.sinp{background:var(--black);border:1px solid var(--border2);border-radius:7px;padding:9px 11px;font-family:'Cairo',sans-serif;font-size:13px;color:var(--text);width:100%;outline:none;}
+.sinp:focus{border-color:rgba(201,168,76,0.3);}
+.save-btn{background:linear-gradient(135deg,var(--gold-dim),var(--gold));color:var(--black);border:none;border-radius:8px;padding:10px 18px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:900;cursor:pointer;width:100%;}
+.dis-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;}
+.dis-scroll::-webkit-scrollbar{display:none;}
+.dis-day{flex-shrink:0;width:58px;background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:9px 5px;text-align:center;cursor:pointer;}
+.dis-day.off{background:rgba(107,32,32,0.12);border-color:rgba(107,32,32,0.35);}
+.dd-name{font-size:9px;color:var(--muted);display:block;margin-bottom:3px;}
+.dis-day.off .dd-name,.dis-day.off .dd-num{color:#EF5350;}
+.dd-num{font-size:17px;font-weight:900;color:var(--muted);display:block;}
+.dd-month{font-size:8px;color:var(--muted);display:block;margin-top:1px;}
+
+/* SERVICES EDITOR */
+.svc-edit-grid{display:flex;flex-direction:column;gap:8px;}
+.svc-edit-row{background:var(--card2);border:1px solid var(--border2);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;}
+.svc-edit-top{display:flex;gap:7px;align-items:center;}
+.svc-num{font-size:11px;color:var(--gold-dim);font-weight:700;min-width:22px;}
+.svc-name-inp{flex:1;background:var(--black);border:1px solid var(--border2);border-radius:6px;padding:7px 9px;font-family:'Cairo',sans-serif;font-size:13px;color:var(--text);outline:none;}
+.svc-name-inp:focus{border-color:rgba(201,168,76,0.4);}
+.svc-price-inp{width:100%;background:var(--black);border:1px solid var(--border2);border-radius:6px;padding:7px 9px;font-family:'Cairo',sans-serif;font-size:13px;color:var(--gold);outline:none;}
+.svc-price-inp:focus{border-color:rgba(201,168,76,0.4);}
+.svc-price-lbl{font-size:9px;color:var(--muted);margin-bottom:2px;}
+
+/* ARCHIVE / WAITLIST */
+.arc-card{background:rgba(7,7,5,0.7);border:1px solid var(--border2);border-radius:9px;padding:11px 13px;margin-bottom:7px;opacity:.75;}
+.wait-card{background:var(--card);border:1px solid rgba(201,168,76,0.1);border-radius:10px;padding:12px 14px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;}
+.notif-btn{background:linear-gradient(135deg,#1B5E20,#2E7D32);color:#fff;border:none;border-radius:7px;padding:8px 12px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
+
+/* ACCOUNTS */
+.acc-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border2);}
+.acc-row:last-child{border:none;}
+.acc-lbl{font-size:12px;color:var(--muted);}
+.acc-val{font-size:15px;font-weight:900;}
+.acc-val.gr{color:#66BB6A;}.acc-val.rd{color:#EF5350;}.acc-val.gd{color:var(--gold2);font-size:18px;}
+.exp-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border2);}
+.exp-item:last-child{border:none;}
+.exp-name{font-size:12px;color:var(--muted);}
+.exp-amt{font-size:13px;font-weight:700;color:#EF5350;}
+.exp-del{background:none;border:none;color:rgba(107,32,32,0.4);cursor:pointer;font-size:14px;}
+.exp-del:hover{color:#EF5350;}
+
+/* ─── MANAGER PANEL ─── */
+.barber-mgr-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:9px;display:flex;align-items:center;gap:12px;}
+.barber-mgr-avatar{width:50px;height:50px;border-radius:50%;overflow:hidden;background:var(--dark);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1.5px solid rgba(201,168,76,0.3);}
+.barber-mgr-avatar img{width:100%;height:100%;object-fit:cover;}
+.barber-mgr-info{flex:1;min-width:0;}
+.barber-mgr-name{font-size:14px;font-weight:900;color:var(--text);}
+.barber-mgr-detail{font-size:10px;color:var(--muted);margin-top:2px;}
+.barber-mgr-actions{display:flex;gap:6px;}
+.mgr-edit-btn{background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:7px;padding:6px 10px;color:var(--gold);font-family:'Cairo',sans-serif;font-size:11px;cursor:pointer;}
+.mgr-del-btn{background:rgba(107,32,32,0.1);border:1px solid rgba(107,32,32,0.25);border-radius:7px;padding:6px 10px;color:#EF5350;font-family:'Cairo',sans-serif;font-size:11px;cursor:pointer;}
+.add-barber-btn{width:100%;padding:12px;background:rgba(201,168,76,0.06);border:1px dashed rgba(201,168,76,0.3);border-radius:10px;color:var(--gold);font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:8000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal-box{background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:22px 18px;width:100%;max-width:360px;max-height:90vh;overflow-y:auto;}
+.modal-title{font-size:15px;font-weight:700;color:var(--gold);margin-bottom:16px;}
+.modal-close{float:left;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;}
+
+/* PHOTO UPLOAD */
+.photo-upload-area{border:1.5px dashed rgba(201,168,76,0.3);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:10px;}
+.photo-upload-area:hover{border-color:var(--gold);background:rgba(201,168,76,0.04);}
+.photo-preview{width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 8px;display:block;border:2px solid rgba(201,168,76,0.3);}
+.photo-upload-text{font-size:12px;color:var(--muted);}
+
+/* MISC */
+.empty{text-align:center;padding:40px 0;border:1px dashed var(--border2);border-radius:12px;}
+.empty-icon{font-size:32px;margin-bottom:10px;opacity:.3;}
+.empty p{color:var(--muted);font-size:13px;}
+.loader-app{position:fixed;inset:0;background:var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:997;}
+.loader-ring{width:44px;height:44px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-app p{margin-top:14px;font-size:11px;color:var(--muted);letter-spacing:3px;}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--gold-dim),var(--gold));color:var(--black);padding:10px 24px;border-radius:30px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;z-index:9999;white-space:nowrap;display:none;box-shadow:0 4px 20px rgba(201,168,76,0.35);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-logo">
+    <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" width="120" height="120" alt="Sun Shave" style="object-fit:contain;display:block;margin:0 auto;"/>
+  </div>
+  <div class="login-title">SUN SHAVE</div>
+  <div class="login-sub">لوحة التحكم</div>
+  <div class="login-box">
+    <label class="login-lbl">اسم المستخدم</label>
+    <input class="linp" id="loginUser" placeholder="username..." autocomplete="username"/>
+    <label class="login-lbl">كلمة المرور</label>
+    <input class="linp" id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">🔐 دخول</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div class="loader-app" id="loaderApp" style="display:none">
+  <div class="loader-ring"></div><p>SUN SHAVE</p>
+</div>
+
+<!-- APP -->
+<div class="app" id="mainApp" style="display:none">
+  <div class="hdr">
+    <div class="hdr-left">
+      <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" width="28" height="28" alt="Sun Shave" style="object-fit:contain;"/>
+      <div>
+        <div class="hdr-brand">SUN SHAVE</div>
+        <div class="hdr-sub" id="hdrSub">✂️ لوحة التحكم</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center;">
+      <div class="hdr-badge" id="totalBadge">0 حجز</div>
+      <button class="logout-btn" onclick="doLogout()">🔒 خروج</button>
+    </div>
+  </div>
+  <div class="sync-row">
+    <span><span class="sdot"></span><span id="lastSync">--</span></span>
+    <span id="syncStatus" style="font-size:10px;color:var(--green)">متزامن</span>
+  </div>
+
+  <div class="tabs" id="mainTabs"></div>
+  <div id="mainContent"></div>
+</div>
+
+<!-- BARBER EDIT MODAL -->
+<div class="modal-overlay" id="barberModal" style="display:none">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeBarberModal()">✕</button>
+    <div class="modal-title" id="barberModalTitle">إضافة حلاق</div>
+    <div class="srow"><div class="slbl">الاسم</div><input class="sinp" id="bm-name" placeholder="اسم الحلاق..."/></div>
+    <div class="srow"><div class="slbl">المسمى (اختياري)</div><input class="sinp" id="bm-role" placeholder="حلاق / مصفف..."/></div>
+    <div class="srow"><div class="slbl">اسم المستخدم</div><input class="sinp" id="bm-user" placeholder="username..." autocomplete="off"/></div>
+    <div class="srow"><div class="slbl">كلمة المرور</div><input class="sinp" type="password" id="bm-pass" placeholder="••••••••" autocomplete="new-password"/></div>
+    <div class="srow"><div class="slbl">ntfy Topic (للإشعارات)</div><input class="sinp" id="bm-ntfy" placeholder="sunshave-barber1-2026"/></div>
+    <div class="srow"><div class="slbl">📱 واتساب (بدون 00 مثال: 9647701234567)</div><input class="sinp" id="bm-wa" placeholder="9647701234567"/></div>
+    <div class="srow"><div class="slbl">📸 انستقرام (بدون @)</div><input class="sinp" id="bm-ig" placeholder="username"/></div>
+    <div class="srow">
+      <div class="slbl">صورة الحلاق</div>
+      <div class="photo-upload-area" onclick="document.getElementById('bm-photo-input').click()">
+        <img id="bm-photo-preview" class="photo-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Ccircle cx='40' cy='40' r='40' fill='%231A1A10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='%23C9A84C'%3E✂️%3C/text%3E%3C/svg%3E" style="display:block"/>
+        <div class="photo-upload-text">اضغط لاختيار صورة</div>
+      </div>
+      <input type="file" id="bm-photo-input" accept="image/*" style="display:none" onchange="onPhotoChange(event)"/>
+    </div>
+    <div class="srow"><div class="slbl">التقييم (1-5)</div><input class="sinp" id="bm-rating" type="number" min="1" max="5" step="0.5" value="5"/></div>
+    <button class="save-btn" onclick="saveBarberModal()">💾 حفظ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const _app=initializeApp({
+  apiKey:"AIzaSyDe01SVvuEbyOi3KO2gXbQgsmP3i197YB0",
+  authDomain:"ikhtibar-eb823.firebaseapp.com",
+  projectId:"ikhtibar-eb823",
+  storageBucket:"ikhtibar-eb823.firebasestorage.app",
+  messagingSenderId:"961713989996",
+  appId:"1:961713989996:web:84a09e9b1b3a141afb6b49"
+});
+const _db=getFirestore(_app);
+
+// ── مراجع Firebase ──
+function barberDataRef(bid){return doc(_db,"barbers",bid,"data","main");}
+function barberProfileRef(bid){return doc(_db,"barbers",bid,"profile","info");}
+const configRef=doc(_db,"config","barbers");
+const managerRef=doc(_db,"config","manager");
+
+const ALL_SLOTS=["12:00 م","1:00 م","2:00 م","3:00 م","4:00 م","5:00 م","6:00 م","7:00 م","8:00 م","9:00 م","10:00 م","11:00 م","12:00 ص","1:00 ص","2:00 ص","3:00 ص","4:00 ص","5:00 ص","6:00 ص","7:00 ص","8:00 ص","9:00 ص","10:00 ص","11:00 ص"];
+const SLOT_H={"12:00 م":12,"1:00 م":13,"2:00 م":14,"3:00 م":15,"4:00 م":16,"5:00 م":17,"6:00 م":18,"7:00 م":19,"8:00 م":20,"9:00 م":21,"10:00 م":22,"11:00 م":23,"12:00 ص":0,"1:00 ص":1,"2:00 ص":2,"3:00 ص":3,"4:00 ص":4,"5:00 ص":5,"6:00 ص":6,"7:00 ص":7,"8:00 ص":8,"9:00 ص":9,"10:00 ص":10,"11:00 ص":11};
+const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+// ── State ──
+let currentUser=null; // {type:'barber'|'manager', id, name, ntfyTopic}
+let barbersList=[];
+let data={bookings:[],waitlist:[],disabledDays:[],archivedBookings:[],expenses:[],workHours:{start:"5:00 م",end:"11:00 م"},services:[]};
+let selDateKey='all',activeTab='bookings',activeSTab='week',lastSync=null,lastCount=0;
+let editingBarberId=null;
+let barberPhotoBase64=null;
+
+// ── Helpers ──
+function dk(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dl(d){return`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;}
+function fp(p){return Number(p).toLocaleString('ar-IQ')+' د.ع';}
+function next7(){const r=[];const t=new Date();t.setHours(0,0,0,0);for(let i=0;i<7;i++){const d=new Date(t);d.setDate(t.getDate()+i);r.push(d);}return r;}
+function todayK(){return dk(new Date());}
+function monthKey(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}
+function monthLabel(k){const[y,m]=k.split('-');return`${MONTHS[parseInt(m)-1]} ${y}`;}
+function slots(){const w=data.workHours||{start:"5:00 م",end:"11:00 م"};const si=ALL_SLOTS.indexOf(w.start);const ei=ALL_SLOTS.indexOf(w.end);if(si<0||ei<0)return["5:00 م","6:00 م","7:00 م","8:00 م","9:00 م","10:00 م","11:00 م"];return ei>=si?ALL_SLOTS.slice(si,ei+1):[...ALL_SLOTS.slice(si),...ALL_SLOTS.slice(0,ei+1)];}
+function slotDT(dateKey,s){const h=SLOT_H[s];if(h===undefined)return null;const isMid=s&&s.includes('ص')&&h<12;const b=new Date(dateKey+'T00:00:00');if(isMid)b.setDate(b.getDate()+1);b.setHours(Math.floor(h),h%1!==0?30:0,0,0);return b;}
+function isLate(b){if(!b.dateKey||!b.slot)return false;const t=slotDT(b.dateKey,b.slot);if(!t)return false;const ts=new Date();ts.setHours(0,0,0,0);const te=new Date(ts);te.setDate(te.getDate()+1);te.setHours(23,59,59,999);if(t<ts||t>te)return false;return(new Date()-t)>15*60*1000;}
+function lateMin(b){const t=slotDT(b.dateKey,b.slot);if(!t)return 0;return Math.max(0,Math.floor((Date.now()-t)/60000)-15);}
+function getSvcDuration(id){const s=(data.services||[]).find(x=>x.id===id);return s&&s.duration?s.duration:60;}
+function isOpenSvc(id){const s=(data.services||[]).find(x=>x.id===id);return !!(s&&(s.name.includes('شسوار')||s.name.includes('تنظيف بشرة')));}
+function isKidsSvc(id){const s=(data.services||[]).find(x=>x.id===id);return !!(s&&s.name&&s.name.includes('طفل'));}
+function isBoysSvc(id){const s=(data.services||[]).find(x=>x.id===id);return !!(s&&s.name&&s.name.includes('صبي'));}
+function waitInfo(id){
+  const b=data.bookings.find(x=>x.id===id);if(!b||b.dateKey!==todayK())return null;
+  const active=data.bookings.filter(x=>!x.cancelled&&x.dateKey===b.dateKey).sort((a,z)=>{const ta=slotDT(a.dateKey,a.slot)||new Date(0);const tz=slotDT(z.dateKey,z.slot)||new Date(0);return ta-tz;});
+  const idx=active.findIndex(x=>x.id===id);if(idx<0)return{before:0,mins:0};
+  const mins=active.slice(0,idx).reduce((sum,x)=>sum+getSvcDuration(x.serviceId),0);
+  return{before:idx,mins};
+}
+function openWA(phone,msg){const c=phone.replace(/\D/g,'');const i=c.startsWith('0')?'964'+c.slice(1):c;window.open(`https://wa.me/${i}?text=${encodeURIComponent(msg)}`,'_blank');}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3200);}
+function syncBar(ok){const s=document.getElementById('syncStatus');const l=document.getElementById('lastSync');if(lastSync)l.textContent='آخر تحديث: '+lastSync.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'});s.style.color=ok?'var(--green)':'#EF5350';s.textContent=ok?'متزامن ✓':'خطأ';}
+
+// ── Hash password ──
+async function hashPass(p){const enc=new TextEncoder().encode(p);const buf=await crypto.subtle.digest('SHA-256',enc);return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+
+// ── LOGIN ──
+async function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const btn=document.getElementById('loginBtn');
+  const err=document.getElementById('loginErr');
+  if(!u||!p){err.textContent='أدخل اسم المستخدم وكلمة المرور';return;}
+  btn.disabled=true;btn.textContent='جاري التحقق...';err.textContent='';
+  const ph=await hashPass(p);
+  // تحقق إذا هو المدير أولاً
+  try{
+    const mSnap=await getDoc(managerRef);
+    if(mSnap.exists()&&mSnap.data().username===u&&mSnap.data().passwordHash===ph){
+      currentUser={type:'manager',id:'manager',name:mSnap.data().name||'المدير',ntfyTopic:null};
+      await onLoginSuccess();return;
+    }
+  }catch{}
+  // تحقق من قائمة الحلاقين
+  const cfgSnap=await getDoc(configRef);
+  const list=cfgSnap.exists()&&cfgSnap.data().list?cfgSnap.data().list:[];
+  barbersList=list;
+  const found=list.find(b=>b.username===u&&b.passwordHash===ph);
+  if(found){
+    currentUser={type:'barber',id:found.id,name:found.name,ntfyTopic:found.ntfyTopic||''};
+    await onLoginSuccess();
+  } else {
+    // fallback: حلاق واحد بدون config (نظام قديم)
+    if(u==='haider'&&ph===await hashPass('1234')){
+      currentUser={type:'barber',id:'haider',name:'حسين كاظم',ntfyTopic:'sunshave-haider-2026'};
+      await onLoginSuccess();
+    } else {
+      err.textContent='اسم المستخدم أو كلمة المرور غلط';
+      btn.disabled=false;btn.textContent='🔐 دخول';
+    }
+  }
+}
+
+async function onLoginSuccess(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('loaderApp').style.display='flex';
+  document.getElementById('hdrSub').textContent=
+    currentUser.type==='manager'?`👑 ${currentUser.name} — المدير`:
+    `✂️ ${currentUser.name} — حلاق`;
+  if(currentUser.type==='barber'){
+    await loadBarberData(currentUser.id);
+  } else {
+    await loadManagerData();
+  }
+  buildTabs();
+  document.getElementById('loaderApp').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  // auto-refresh
+  setInterval(async()=>{
+    if(activeTab==='settings')return;
+    try{
+      if(currentUser.type==='barber'){await loadBarberData(currentUser.id,true);}
+      else{await loadManagerData(true);}
+      render();checkNew();
+    }catch{}
+  },10000);
+}
+
+function doLogout(){
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErr').textContent='';
+  document.getElementById('loginBtn').disabled=false;
+  document.getElementById('loginBtn').textContent='🔐 دخول';
+  currentUser=null;lastCount=0;
+}
+window.doLogout=doLogout;
+
+// ── Load Data ──
+const DEFAULT_SVCS=[
+  {id:'svc1',name:'حلاقة كاملة',price:20000,icon:'✂️',duration:60},
+  {id:'svc2',name:'تحديد ولحية',price:10000,icon:'🪒',duration:30},
+  {id:'svc3',name:'شسوار',price:5000,icon:'💧',duration:15},
+  {id:'svc4',name:'طفل',price:10000,icon:'👦',duration:15},
+  {id:'svc5',name:'تنظيف بشرة عميق',price:15000,icon:'🧴',duration:45},
+  {id:'svc6',name:'تنظيف بشرة عادي',price:8000,icon:'🫧',duration:30},
+  {id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30},
+];
+
+async function loadBarberData(barberId,silent=false){
+  try{
+    const snap=await getDoc(barberDataRef(barberId));
+    if(snap.exists()){
+      const r=snap.data();
+      const defaultSvcs=[...DEFAULT_SVCS];
+      data={
+        bookings:typeof r.bookings==='string'?JSON.parse(r.bookings):(r.bookings||[]),
+        waitlist:typeof r.waitlist==='string'?JSON.parse(r.waitlist):(r.waitlist||[]),
+        disabledDays:typeof r.disabledDays==='string'?JSON.parse(r.disabledDays):(r.disabledDays||[]),
+        archivedBookings:typeof r.archivedBookings==='string'?JSON.parse(r.archivedBookings):(r.archivedBookings||[]),
+        expenses:typeof r.expenses==='string'?JSON.parse(r.expenses):(r.expenses||[]),
+        workHours:{start:r.workHoursStart||"5:00 م",end:r.workHoursEnd||"11:00 م"},
+        services:typeof r.services==='string'?JSON.parse(r.services):(r.services||defaultSvcs),
+        pin:r.pin||null
+      };
+      if(!data.services.find(s=>s.name&&s.name.includes('صبي')))data.services.push({id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30});
+      const dm={'svc1':60,'svc2':30,'svc3':15,'svc4':15,'svc5':45,'svc6':30,'svc7':30};
+      data.services.forEach(s=>{if(!s.duration)s.duration=dm[s.id]||60;});
+    } else {
+      // أول مرة — بيانات فارغة
+      data={bookings:[],waitlist:[],disabledDays:[],archivedBookings:[],expenses:[],workHours:{start:"5:00 م",end:"11:00 م"},services:[...DEFAULT_SVCS]};
+    }
+    cleanOld();lastSync=new Date();syncBar(true);
+  }catch(e){if(!silent)toast('خطأ في الاتصال');syncBar(false);}
+}
+
+async function loadManagerData(silent=false){
+  // المدير يشوف كل الحجوزات من كل الحلاقين
+  try{
+    const cfgSnap=await getDoc(configRef);
+    barbersList=cfgSnap.exists()&&cfgSnap.data().list?cfgSnap.data().list:[];
+    // تحميل حجوزات كل الحلاقين
+    let allBookings=[],allArchived=[],allExpenses=[];
+    for(const b of barbersList){
+      const snap=await getDoc(barberDataRef(b.id));
+      if(snap.exists()){
+        const r=snap.data();
+        const bk=(typeof r.bookings==='string'?JSON.parse(r.bookings):(r.bookings||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
+        const ar=(typeof r.archivedBookings==='string'?JSON.parse(r.archivedBookings):(r.archivedBookings||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
+        const ex=(typeof r.expenses==='string'?JSON.parse(r.expenses):(r.expenses||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
+        allBookings=[...allBookings,...bk];
+        allArchived=[...allArchived,...ar];
+        allExpenses=[...allExpenses,...ex];
+      }
+    }
+    data={...data,bookings:allBookings,archivedBookings:allArchived,expenses:allExpenses,workHours:{start:"5:00 م",end:"11:00 م"},services:[...DEFAULT_SVCS]};
+    lastSync=new Date();syncBar(true);
+  }catch(e){if(!silent)toast('خطأ في الاتصال');syncBar(false);}
+}
+
+async function save(){
+  if(currentUser.type!=='barber')return;
+  await setDoc(barberDataRef(currentUser.id),{
+    bookings:JSON.stringify(data.bookings||[]),
+    waitlist:JSON.stringify(data.waitlist||[]),
+    disabledDays:JSON.stringify(data.disabledDays||[]),
+    archivedBookings:JSON.stringify(data.archivedBookings||[]),
+    expenses:JSON.stringify(data.expenses||[]),
+    services:JSON.stringify(data.services||[]),
+    workHoursStart:(data.workHours&&data.workHours.start)||"5:00 م",
+    workHoursEnd:(data.workHours&&data.workHours.end)||"11:00 م",
+  });
+  lastSync=new Date();syncBar(true);
+}
+
+function cleanOld(){
+  const t=todayK();
+  const toRemove=data.bookings.filter(b=>{
+    if(!b.dateKey)return true;
+    const h=SLOT_H[b.slot];const isMid=b.slot&&b.slot.includes('ص')&&h!==undefined&&h<12;
+    if(isMid){const nd=new Date(b.dateKey+'T00:00:00');nd.setDate(nd.getDate()+1);return dk(nd)<t;}
+    return b.dateKey<t;
+  });
+  if(toRemove.length){
+    if(!data.archivedBookings)data.archivedBookings=[];
+    toRemove.forEach(b=>{if(!data.archivedBookings.find(a=>a.id===b.id))data.archivedBookings.push({...b,autoArchived:true,completedAt:b.completedAt||Date.now()});});
+    data.bookings=data.bookings.filter(b=>!toRemove.find(r=>r.id===b.id));
+  }
+}
+
+// ── Tabs ──
+function buildTabs(){
+  const tabDefs=currentUser.type==='manager'?
+    [{id:'bookings',lbl:'📋 الحجوزات'},{id:'stats',lbl:'📊 إحصائيات'},{id:'archive',lbl:'🗄️ الأرشيف'},{id:'barbers',lbl:'👥 الحلاقين'},{id:'mySettings',lbl:'⚙️ إعداداتي'}]:
+    [{id:'bookings',lbl:'📋 الحجوزات'},{id:'stats',lbl:'📊 إحصائيات'},{id:'archive',lbl:'🗄️ الأرشيف'},{id:'waitlist',lbl:'⏳ انتظار'},{id:'settings',lbl:'⚙️ إعدادات'}];
+  document.getElementById('mainTabs').innerHTML=tabDefs.map(t=>`<div class="tab${activeTab===t.id?' active':''}" onclick="switchTab('${t.id}')">${t.lbl}</div>`).join('');
+}
+
+function switchTab(t){
+  activeTab=t;
+  buildTabs();
+  render();
+}
+window.switchTab=switchTab;
+
+function render(){
+  const cont=document.getElementById('mainContent');
+  if(activeTab==='bookings')renderBookings(cont);
+  else if(activeTab==='stats')renderStats(cont);
+  else if(activeTab==='archive')renderArchive(cont);
+  else if(activeTab==='waitlist')renderWaitlist(cont);
+  else if(activeTab==='settings')renderSettings(cont);
+  else if(activeTab==='mySettings')renderMySettings(cont);
+  else if(activeTab==='barbers')renderBarbersMgr(cont);
+}
+
+// ── BOOKINGS ──
+let mKidsCount=0,mBoysCount=0;
+function renderBookings(cont){
+  const active=data.bookings.filter(b=>!b.cancelled);
+  const reminded=active.filter(b=>b.reminded).length;
+  document.getElementById('totalBadge').textContent=`${active.length} حجز`;
+  const managerBadge=currentUser.type==='manager'?`<span style="font-size:10px;color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15);border-radius:20px;padding:2px 8px;margin-right:6px">👑 جميع الحلاقين</span>`:'';
+  cont.innerHTML=`
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="ms-n" id="st-tot">${active.length}</div><div class="ms-l">إجمالي</div></div>
+      <div class="mini-stat"><div class="ms-n" id="st-pend">${active.length-reminded}</div><div class="ms-l">لم يُذكَّر</div></div>
+      <div class="mini-stat"><div class="ms-n" id="st-rem">${reminded}</div><div class="ms-l">تم التذكير</div></div>
+    </div>
+    <div class="sec" style="margin-top:14px">
+      <div class="sec-hdr">
+        <div class="sec-lbl" style="display:flex;align-items:center">${managerBadge}الحجوزات</div>
+        <div class="sec-btns">
+          ${currentUser.type==='barber'?'<button class="sm-btn" onclick="showManualForm()">➕ يدوي</button>':''}
+          <button class="sm-btn" onclick="window._reloadData()">🔄</button>
+        </div>
+      </div>
+      <div id="manualFormWrap" style="display:none"></div>
+      <input class="search" id="srch" placeholder="🔍 ابحث بالاسم أو الهاتف..." oninput="renderBookingCards()"/>
+      <div class="dtabs" id="dtabs"></div>
+      <div id="cardsList"></div>
+    </div>`;
+  renderBookingCards();
+}
+
+function renderBookingCards(){
+  const active=data.bookings.filter(b=>!b.cancelled);
+  const q=(document.getElementById('srch')?.value||'').trim().toLowerCase();
+  const days=next7();
+  const dtabs=document.getElementById('dtabs');
+  if(dtabs){
+    dtabs.innerHTML='';
+    const allBtn=document.createElement('button');
+    allBtn.className='dtab'+(selDateKey==='all'?' active':'');
+    allBtn.textContent=`الكل (${active.length})`;
+    allBtn.onclick=()=>{selDateKey='all';renderBookingCards();};
+    dtabs.appendChild(allBtn);
+    days.forEach(d=>{
+      const key=dk(d);const cnt=active.filter(b=>b.dateKey===key).length;
+      const btn=document.createElement('button');
+      btn.className='dtab'+(selDateKey===key?' active':'');
+      btn.textContent=`${DAYS[d.getDay()]} ${d.getDate()} (${cnt})`;
+      btn.onclick=()=>{selDateKey=key;renderBookingCards();};
+      dtabs.appendChild(btn);
+    });
+  }
+  let filtered=selDateKey==='all'?active:active.filter(b=>b.dateKey===selDateKey);
+  if(q)filtered=filtered.filter(b=>(b.name||'').toLowerCase().includes(q)||(b.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')));
+  const sorted=[...filtered].sort((a,b)=>{if(a.dateKey!==b.dateKey)return(a.dateKey||'').localeCompare(b.dateKey||'');return ALL_SLOTS.indexOf(a.slot)-ALL_SLOTS.indexOf(b.slot);});
+  const list=document.getElementById('cardsList');
+  if(!list)return;
+  if(!sorted.length){list.innerHTML=`<div class="empty"><div class="empty-icon">✂️</div><p>${q?'لا نتائج':'ما في حجوزات'}</p></div>`;return;}
+  const waI=`<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>`;
+  list.innerHTML=sorted.map(b=>{
+    const late=isLate(b);const mins=late?lateMin(b):0;
+    const wi=waitInfo(b.id);
+    const isManagerView=currentUser.type==='manager';
+    const barberTag=isManagerView&&b.barberName?`<span class="tag" style="color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15)">✂️ ${b.barberName}</span>`:'';
+    const canEdit=currentUser.type==='barber';
+    return`<div class="card${late?' late':''}">
+      <div class="ctop">
+        <div style="flex:1;min-width:0">
+          <div class="date-tag">📅 ${b.dateLabel||b.day||b.dateKey}</div>
+          <div><span class="c-name">${b.name}</span>${b.reminded?'<span class="tag t-ok">✓ ذُكِّر</span>':''}${b.manual?'<span class="tag t-manual">📞 يدوي</span>':''}${barberTag}${late?`<span class="tag t-late">⚠️ ${mins}د</span>`:''}</div>
+          <div style="margin-top:4px;font-size:12px;color:var(--muted)">${b.service} — ${fp(b.price||0)}</div>
+        </div>
+        <div class="time-chip" style="margin-right:8px">⏰ ${b.slot}</div>
+      </div>
+      <div class="cinfo">
+        <span>📞 ${b.phone}</span><span>🕐 ${b.bookedAt||''}</span>
+        ${wi?wi.before===0?'<span style="color:#66BB6A">⚡ دوره الحين</span>':`<span style="color:var(--gold)">⏳ قبله ${wi.before} (~${wi.mins}د)</span>`:''}
+      </div>
+      ${canEdit?`<div class="acts">
+        <button class="wa-btn" onclick="remind('${b.id}')" ${b.reminded?'disabled':''}>${waI} ${b.reminded?'ذُكِّر':'تذكير'}</button>
+        <button class="done-btn" onclick="markDone('${b.id}')">✅ تمت</button>
+        <button class="del-btn" onclick="cancelB('${b.id}')">إلغاء</button>
+      </div>
+      <button class="wait-send-btn" onclick="sendWait('${b.id}')">⏳ أرسل وقت الانتظار</button>
+      <div class="note-row"><input class="note-inp" id="note_${b.id}" placeholder="ملاحظة..." value="${b.note||''}"/><button class="note-save" onclick="saveNote('${b.id}')">💾</button></div>
+      ${late?`<button class="late-btn" onclick="cancelLate('${b.id}')">⛔ إلغاء بسبب التأخر (${mins} د)</button>`:''}`
+      :''}
+    </div>`;
+  }).join('');
+}
+
+// ── MANUAL BOOKING ──
+let mManualOpen=false;
+function showManualForm(){
+  if(mManualOpen)return;mManualOpen=true;
+  const wrap=document.getElementById('manualFormWrap');if(!wrap)return;
+  const svcs=data.services||[];
+  const slotOpts=next7().map(d=>{const key=dk(d);return`<option value="${key}">${dl(d)}</option>`;}).join('');
+  wrap.style.display='block';
+  wrap.innerHTML=`<div style="background:var(--card);border:1px solid rgba(201,168,76,0.15);border-radius:10px;padding:14px;margin-bottom:12px;">
+    <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:10px;">➕ حجز يدوي</div>
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <input id="mName" class="sinp" placeholder="اسم الزبون..."/>
+      <input id="mPhone" class="sinp" placeholder="رقم الهاتف..." type="tel"/>
+      <select id="mSvc" class="sinp" onchange="updateMSlots()"><option value="">اختار الخدمة</option>${svcs.map(s=>`<option value="${s.id}" data-p="${s.price}" data-n="${s.name}">${s.name} — ${Number(s.price).toLocaleString()} د.ع</option>`).join('')}</select>
+      <select id="mDay" class="sinp" onchange="updateMSlots()"><option value="">اختار اليوم</option>${slotOpts}</select>
+      <select id="mSlot" class="sinp"><option value="">اختار الساعة</option></select>
+      <div style="display:flex;gap:7px;margin-top:3px;">
+        <button class="save-btn" style="flex:1" onclick="saveManual()">✅ حفظ</button>
+        <button class="save-btn" style="flex:1;background:var(--card2);border:1px solid var(--border2);color:var(--muted);" onclick="hideManualForm()">إلغاء</button>
+      </div>
+    </div>
+  </div>`;
+}
+function hideManualForm(){mManualOpen=false;const w=document.getElementById('manualFormWrap');if(w){w.style.display='none';w.innerHTML='';}}
+function updateMSlots(){
+  const dayEl=document.getElementById('mDay');const slotEl=document.getElementById('mSlot');if(!dayEl||!slotEl)return;
+  slotEl.innerHTML='<option value="">اختار الساعة</option>';
+  const dateKey=dayEl.value;if(!dateKey)return;
+  const booked=new Set(data.bookings.filter(b=>b.dateKey===dateKey&&!b.cancelled).map(b=>b.slot));
+  slots().forEach(s=>{
+    const opt=document.createElement('option');opt.value=s;
+    if(booked.has(s)){opt.textContent=`${s} — محجوز`;opt.disabled=true;}else opt.textContent=s;
+    slotEl.appendChild(opt);
+  });
+}
+async function saveManual(){
+  const name=document.getElementById('mName')?.value.trim();
+  const phone=document.getElementById('mPhone')?.value.trim()||'هاتف';
+  const svcEl=document.getElementById('mSvc');const dayEl=document.getElementById('mDay');const slotEl=document.getElementById('mSlot');
+  if(!name){toast('أدخل الاسم');return;}
+  const svcId=svcEl?.value;const svcOpt=Array.from(svcEl?.options||[]).find(o=>o.value===svcId);
+  const dateKey=dayEl?.value;const slot=slotEl?.value;
+  if(!svcId){toast('اختار الخدمة');return;}if(!dateKey){toast('اختار اليوم');return;}if(!slot){toast('اختار الساعة');return;}
+  const price=parseInt(svcOpt?.dataset?.p)||0;const svcName=svcOpt?.dataset?.n||'';
+  const dayOpt=Array.from(dayEl?.options||[]).find(o=>o.value===dateKey);const dateLabel=dayOpt?.textContent||dateKey;
+  const b={id:'ss'+Date.now(),name,phone,service:svcName,serviceId:svcId,price,kidsCount:0,boysCount:0,dateKey,dateLabel,slot,day:dateLabel,createdAt:Date.now(),bookedAt:new Date().toLocaleTimeString('ar-IQ'),reminded:true,cancelled:false,manual:true,note:''};
+  data.bookings.push(b);
+  try{await save();hideManualForm();render();toast(`✅ حُجز ${name}`);}catch{data.bookings.pop();toast('❌ فشل');}
+}
+
+async function remind(id){
+  const b=data.bookings.find(x=>x.id===id);if(!b)return;
+  const msg=`السلام عليكم ${b.name} 👋\n\n🔔 تذكير بموعدك في *Sun Shave*\n\n✂️ ${b.service}\n📅 ${b.dateLabel||b.day}\n⏰ ${b.slot}\n💰 ${fp(b.price)}\n\n⚠️ التأخر أكثر من 15 دقيقة يلغي حجزك.\n\nSun Shave ☀️`;
+  openWA(b.phone,msg);b.reminded=true;
+  try{await save();render();toast(`✅ تذكير لـ ${b.name}`);}catch{b.reminded=false;toast('❌ فشل');}
+}
+async function cancelB(id){if(!confirm('إلغاء هذا الحجز؟'))return;const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await save();render();toast('🗑️ ألغي الموعد');}catch{data.bookings=bk;toast('❌ فشل');}}
+async function cancelLate(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const m=lateMin(b);const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await save();render();toast(`⛔ ألغي حجز ${b.name} — تأخر ${m} دقيقة`);}catch{data.bookings=bk;toast('❌ فشل');}}
+async function markDone(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;if(!confirm(`تأكيد انتهاء خدمة ${b.name}؟`))return;data.bookings=data.bookings.filter(x=>x.id!==id);if(!data.archivedBookings)data.archivedBookings=[];data.archivedBookings.push({...b,completedAt:Date.now(),status:'done'});try{await save();render();toast(`✅ تمت خدمة ${b.name}`);}catch{data.bookings.push(b);data.archivedBookings.pop();toast('❌ فشل');}}
+async function saveNote(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const inp=document.getElementById('note_'+id);if(!inp)return;b.note=inp.value.trim();await save();toast('💾 تم حفظ الملاحظة');}
+function sendWait(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const w=waitInfo(id);if(!w){toast('هذا الحجز مو اليوم');return;}const msg=w.before===0?`السلام عليكم ${b.name} 👋\n\n✂️ دورك الحين في Sun Shave!\n\nتفضل مباشرة ☀️`:`السلام عليكم ${b.name} 👋\n\n⏳ وقت انتظارك التقديري:\n👤 في قبلك: ${w.before} زبون\n⏱️ ~${w.mins} دقيقة\n\nSun Shave ☀️`;openWA(b.phone,msg);toast(`📲 أُرسل لـ ${b.name}`);}
+
+// ── STATS ──
+function renderStats(cont){
+  cont.innerHTML=`<div class="wkly">
+    <div class="stabs">
+      <button class="stab${activeSTab==='week'?' active':''}" onclick="sstab('week')">أسبوعي</button>
+      <button class="stab${activeSTab==='month'?' active':''}" onclick="sstab('month')">شهري</button>
+      <button class="stab${activeSTab==='svcs'?' active':''}" onclick="sstab('svcs')">الخدمات</button>
+      ${currentUser.type==='barber'?`<button class="stab${activeSTab==='acc'?' active':''}" onclick="sstab('acc')">💰 الحسابات</button>`:''}
+    </div>
+    <div id="statsContent"></div>
+  </div>`;
+  renderStatsContent();
+}
+function sstab(t){activeSTab=t;const cont=document.getElementById('mainContent');renderStats(cont);}
+window.sstab=sstab;
+function renderStatsContent(){
+  const cont=document.getElementById('statsContent');if(!cont)return;
+  const active=data.bookings.filter(b=>!b.cancelled);
+  const archived=data.archivedBookings||[];const all=[...active,...archived];
+  if(activeSTab==='week'){
+    const keys=next7().map(d=>dk(d));const wRev=active.filter(b=>keys.includes(b.dateKey)).reduce((s,b)=>s+(b.price||0),0);
+    const max=Math.max(...next7().map(d=>active.filter(b=>b.dateKey===dk(d)).length),1);
+    cont.innerHTML=`<div class="wcard"><div class="wcard-title">الحجوزات (7 أيام)</div>${next7().map(d=>{const key=dk(d);const cnt=active.filter(b=>b.dateKey===key).length;const rev=active.filter(b=>b.dateKey===key).reduce((s,b)=>s+(b.price||0),0);const pct=Math.round(cnt/max*100);return`<div class="wrow"><span class="wday">${DAYS[d.getDay()]} ${d.getDate()}</span><div class="wbar-wrap"><div class="wbar" style="width:${pct}%"></div></div><span class="wcount">${cnt}${rev?` • ${rev.toLocaleString()}`:''}</span></div>`;}).join('')}</div><div class="rev-box"><span>إيرادات الأسبوع</span><strong style="font-size:18px;font-weight:900;color:var(--gold2)">${wRev.toLocaleString('ar-IQ')} د.ع</strong></div>`;
+  } else if(activeSTab==='month'){
+    const now=new Date();const inM=b=>{if(!b.dateKey)return false;const d=new Date(b.dateKey);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();};
+    const mRev=active.filter(inM).reduce((s,b)=>s+(b.price||0),0);const aRev=all.reduce((s,b)=>s+(b.price||0),0);
+    cont.innerHTML=`<div class="rev-box"><span>إيرادات الشهر</span><strong style="font-size:18px;font-weight:900;color:var(--gold2)">${mRev.toLocaleString('ar-IQ')} د.ع</strong></div><div class="rev-box" style="margin-top:8px"><span>إجمالي كل الوقت</span><strong style="font-size:18px;font-weight:900;color:var(--gold2)">${aRev.toLocaleString('ar-IQ')} د.ع</strong></div>`;
+  } else if(activeSTab==='svcs'){
+    const sc={};const sr={};all.forEach(b=>{const n=b.service||'?';sc[n]=(sc[n]||0)+1;sr[n]=(sr[n]||0)+(b.price||0);});
+    cont.innerHTML=`<div class="wcard"><div class="wcard-title">أكثر الخدمات طلباً</div>${Object.entries(sc).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="wrow"><span class="wday">${n}</span><span class="wcount">${c} • ${(sr[n]||0).toLocaleString()}</span></div>`).join('')||'<div style="color:var(--muted);padding:8px;font-size:12px">لا توجد بيانات</div>'}</div>`;
+  } else if(activeSTab==='acc'&&currentUser.type==='barber'){
+    renderAccContent(cont);
+  }
+}
+function renderAccContent(cont){
+  if(!data.expenses)data.expenses=[];
+  const now=new Date();const cm=monthKey(now);
+  const mRev=data.bookings.filter(b=>!b.cancelled&&b.dateKey&&b.dateKey.startsWith(cm)).reduce((s,b)=>s+(b.price||0),0);
+  const mExp=data.expenses.filter(e=>e.month===cm).reduce((s,e)=>s+e.amount,0);
+  const profit=mRev-mExp;
+  const months=[];for(let i=0;i<6;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:monthKey(d),label:monthLabel(monthKey(d))});}
+  cont.innerHTML=`<div class="wcard" style="border-color:rgba(201,168,76,0.1)">
+    <div class="wcard-title">الملخص المالي — هذا الشهر</div>
+    <div class="acc-row"><span class="acc-lbl">💰 الإيرادات</span><span class="acc-val gr">${mRev.toLocaleString('ar-IQ')} د.ع</span></div>
+    <div class="acc-row"><span class="acc-lbl">📤 الصرفيات</span><span class="acc-val rd">${mExp.toLocaleString('ar-IQ')} د.ع</span></div>
+    <div class="acc-row" style="background:rgba(201,168,76,0.04);border-radius:6px;padding:10px;margin-top:6px;"><span class="acc-lbl">✨ صافي الربح</span><span class="acc-val ${profit>=0?'gd':'rd'}">${profit.toLocaleString('ar-IQ')} د.ع</span></div>
+  </div>
+  <div class="wcard"><div class="wcard-title">➕ إضافة صرفية</div>
+    <div style="display:flex;flex-direction:column;gap:7px">
+      <input id="expN" class="sinp" placeholder="اسم الصرفية..." maxlength="40"/>
+      <input id="expA" class="sinp" placeholder="المبلغ..." type="number" min="0"/>
+      <select id="expM" class="sinp">${months.map(m=>`<option value="${m.key}">${m.label}</option>`).join('')}</select>
+      <button class="save-btn" onclick="addExp()">➕ إضافة</button>
+    </div>
+  </div>`;
+}
+async function addExp(){
+  const n=document.getElementById('expN')?.value.trim();const a=parseInt(document.getElementById('expA')?.value)||0;const m=document.getElementById('expM')?.value;
+  if(!n){toast('أدخل اسم الصرفية');return;}if(!a){toast('أدخل المبلغ');return;}
+  if(!data.expenses)data.expenses=[];
+  data.expenses.push({id:'e'+Date.now(),name:n,amount:a,month:m,createdAt:Date.now()});
+  save().then(()=>{toast('✅ تمت الإضافة');renderStats(document.getElementById('mainContent'));}).catch(()=>{data.expenses.pop();toast('❌ فشل');});
+}
+
+// ── ARCHIVE ──
+function renderArchive(cont){
+  const arc=data.archivedBookings||[];
+  cont.innerHTML=`<div class="sec" style="margin-top:14px"><div class="sec-hdr"><div class="sec-lbl">الزبائن المكتملين</div></div>${
+    arc.length?[...arc].sort((a,b)=>(b.completedAt||0)-(a.completedAt||0)).map(b=>`<div class="arc-card"><div style="font-size:9px;color:#66BB6A;letter-spacing:2px;margin-bottom:3px">✅ مكتمل${b.barberName?` — ${b.barberName}`:''}</div><div style="font-size:13px;font-weight:700;color:var(--muted)">${b.name} <span style="font-size:11px;font-weight:400">— ${b.service}</span></div><div style="font-size:10px;color:var(--border2);margin-top:3px">📅 ${b.dateLabel||b.day||b.dateKey} • ⏰ ${b.slot} • 💰 ${fp(b.price||0)}</div></div>`).join('')
+    :`<div class="empty"><div class="empty-icon">🗄️</div><p>لا يوجد سجلات بعد</p></div>`
+  }</div>`;
+}
+
+// ── WAITLIST ──
+function renderWaitlist(cont){
+  cont.innerHTML=`<div class="sec" style="margin-top:14px"><div class="sec-lbl" style="margin-bottom:12px">قائمة الانتظار</div><div id="waitCards">${
+    data.waitlist&&data.waitlist.length?data.waitlist.map(w=>`<div class="wait-card"><div><div style="font-size:14px;font-weight:700">${w.name}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">📞 ${w.phone} • 📅 ${w.day}</div></div><button class="notif-btn" onclick="notifyWait('${w.id}')">📲 أبلغه</button></div>`).join('')
+    :`<div class="empty"><div class="empty-icon">⏳</div><p>القائمة فارغة</p></div>`
+  }</div></div>`;
+}
+async function notifyWait(id){const w=data.waitlist.find(x=>x.id===id);if(!w)return;const msg=`السلام عليكم ${w.name} 👋\n\n🎉 تفرغ وقت في Sun Shave ليوم ${w.day}!\n\nاحجز الحين ☀️`;openWA(w.phone,msg);data.waitlist=data.waitlist.filter(x=>x.id!==id);try{await save();render();toast(`✅ تم إبلاغ ${w.name}`);}catch{data.waitlist.push(w);}}
+
+// ── SETTINGS (barber only) ──
+function renderSettings(cont){
+  const svcs=data.services||[];
+  const w=data.workHours||{start:"5:00 م",end:"11:00 م"};
+  const slotOpts=ALL_SLOTS.map(s=>`<option value="${s}">${s}</option>`).join('');
+  cont.innerHTML=`<div class="sec" style="margin-top:14px">
+    <div class="scard" style="border-color:rgba(201,168,76,0.2)">
+      <div class="stitle">✂️ تسعيرة الخدمات</div>
+      <div class="svc-edit-grid" id="svcEditGrid">
+        ${svcs.map((s,i)=>`<div class="svc-edit-row">
+          <div class="svc-edit-top"><span class="svc-num">${i+1}</span><input class="svc-name-inp" id="sn-${s.id}" value="${s.name}"/><button onclick="delSvc('${s.id}')" style="background:rgba(107,32,32,0.2);border:1px solid rgba(107,32,32,0.35);border-radius:6px;color:#EF5350;font-size:14px;padding:4px 8px;cursor:pointer">🗑️</button></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <div><div class="svc-price-lbl">السعر</div><input class="svc-price-inp" id="sp-${s.id}" type="number" value="${s.price}" min="0" step="500"/></div>
+            <div><div class="svc-price-lbl">المدة</div><select class="svc-price-inp" id="sd-${s.id}">
+              <option value="15" ${(s.duration||60)===15?'selected':''}>15 دقيقة</option>
+              <option value="30" ${(s.duration||60)===30?'selected':''}>30 دقيقة</option>
+              <option value="45" ${(s.duration||60)===45?'selected':''}>45 دقيقة</option>
+              <option value="60" ${(s.duration||60)===60?'selected':''}>ساعة</option>
+              <option value="90" ${(s.duration||60)===90?'selected':''}>ساعة ونص</option>
+              <option value="120" ${(s.duration||60)===120?'selected':''}>ساعتين</option>
+            </select></div>
+          </div>
+        </div>`).join('')}
+        <button onclick="addSvc()" style="width:100%;padding:10px;margin-top:4px;background:rgba(201,168,76,0.07);border:1px dashed rgba(201,168,76,0.3);border-radius:8px;color:var(--gold);font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">➕ إضافة خدمة</button>
+      </div>
+      <button class="save-btn" style="margin-top:12px" onclick="saveServices()">💾 حفظ الخدمات</button>
+    </div>
+    <div class="scard">
+      <div class="stitle">⏰ أوقات العمل</div>
+      <div class="srow"><div class="slbl">وقت البداية</div><select class="sinp" id="wStart">${ALL_SLOTS.map(s=>`<option value="${s}" ${s===w.start?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="srow"><div class="slbl">وقت النهاية</div><select class="sinp" id="wEnd">${ALL_SLOTS.map(s=>`<option value="${s}" ${s===w.end?'selected':''}>${s}</option>`).join('')}</select></div>
+      <button class="save-btn" onclick="saveHours()">💾 حفظ</button>
+    </div>
+    <div class="scard">
+      <div class="stitle">📅 تعطيل / تفعيل يوم</div>
+      <div class="dis-scroll" id="disScroll">${next7().map(d=>{const key=dk(d);const off=(data.disabledDays||[]).includes(key);return`<div class="dis-day${off?' off':''}" onclick="toggleDay('${key}')"><span class="dd-name">${DAYS[d.getDay()]}</span><span class="dd-num">${d.getDate()}</span><span class="dd-month">${MONTHS[d.getMonth()]}</span></div>`;}).join('')}</div>
+    </div>
+    <div class="scard">
+      <div class="stitle">📲 وسائل التواصل</div>
+      <div class="srow"><div class="slbl">واتساب (مثال: 9647701234567)</div><input class="sinp" id="settingsWa" placeholder="9647701234567" value="${getSocialVal('whatsapp')}"/></div>
+      <div class="srow"><div class="slbl">انستقرام (بدون @)</div><input class="sinp" id="settingsIg" placeholder="username" value="${getSocialVal('instagram')}"/></div>
+      <button class="save-btn" onclick="saveSocial()">💾 حفظ</button>
+    </div>
+    <div class="scard">
+      <div class="stitle">🔒 تغيير كلمة المرور</div>
+      <div class="srow"><div class="slbl">كلمة المرور الحالية</div><input class="sinp" id="oldPass" type="password" placeholder="••••••••"/></div>
+      <div class="srow"><div class="slbl">كلمة المرور الجديدة</div><input class="sinp" id="newPass" type="password" placeholder="••••••••"/></div>
+      <button class="save-btn" onclick="changePass()">🔒 تغيير</button>
+    </div>
+    <div class="scard" style="border-color:rgba(107,32,32,0.3)">
+      <div class="stitle" style="color:#EF5350">⚠️ منطقة الخطر</div>
+      <button onclick="clearAll()" style="width:100%;padding:11px;background:rgba(107,32,32,0.12);border:1px solid rgba(107,32,32,0.35);border-radius:8px;color:#EF5350;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">🗑️ مسح كل الحجوزات</button>
+    </div>
+  </div>`;
+}
+function getSocialVal(field){
+  if(currentUser.type==='barber'){
+    const b=barbersList.find(x=>x.id===currentUser.id);
+    return b?.[field]||'';
+  }
+  // manager — من managerData
+  return window._managerData?.[field]||'';
+}
+async function saveSocial(){
+  const wa=document.getElementById('settingsWa')?.value.trim()||'';
+  const ig=document.getElementById('settingsIg')?.value.trim().replace('@','')||'';
+  if(currentUser.type==='barber'){
+    const cfgSnap=await getDoc(configRef);
+    const list=cfgSnap.exists()&&cfgSnap.data().list?cfgSnap.data().list:[];
+    const found=list.find(b=>b.id===currentUser.id);
+    if(found){found.whatsapp=wa;found.instagram=ig;}
+    await setDoc(configRef,{list},{merge:true});
+  } else {
+    if(!window._managerData)window._managerData={};
+    window._managerData.whatsapp=wa;window._managerData.instagram=ig;
+    await setDoc(managerRef,{whatsapp:wa,instagram:ig},{merge:true});
+  }
+  toast('✅ تم حفظ وسائل التواصل');
+}
+window.saveSocial=saveSocial;
+function addSvc(){data.services.push({id:'svc'+Date.now(),name:'خدمة جديدة',price:10000,icon:'✂️',duration:60});renderSettings(document.getElementById('mainContent'));toast('➕ تمت الإضافة — عدّل الاسم والسعر ثم احفظ');}
+async function renderMySettings(cont){
+  // المدير يشتغل بـ barberId = 'manager-barber'
+  // نضمن وجوده في قائمة الحلاقين
+  const mgrSnap=await getDoc(managerRef);
+  const mgrInfo=mgrSnap.exists()?mgrSnap.data():{};
+  if(!window._managerData)window._managerData=mgrInfo;
+  const alreadyInList=barbersList.find(b=>b.id==='manager-barber');
+  if(!alreadyInList){
+    // أضفه تلقائياً بنفس بيانات المدير
+    const entry={id:'manager-barber',name:mgrInfo.name||'المدير',role:'مدير/حلاق',username:'manager',passwordHash:mgrInfo.passwordHash||'',ntfyTopic:mgrInfo.ntfyTopic||'',whatsapp:mgrInfo.whatsapp||'',instagram:mgrInfo.instagram||'',photo:mgrInfo.photo||null,active:true};
+    barbersList.push(entry);
+    await setDoc(configRef,{list:barbersList},{merge:true});
+  }
+  // حمّل بيانات المدير كحلاق
+  currentUser.id='manager-barber';
+  await loadBarberData('manager-barber',true);
+  renderSettings(cont);
+}
+async function saveServices(){
+  (data.services||[]).forEach(s=>{
+    const ni=document.getElementById('sn-'+s.id);const pi=document.getElementById('sp-'+s.id);const di=document.getElementById('sd-'+s.id);
+    if(ni)s.name=ni.value.trim()||s.name;if(pi)s.price=parseInt(pi.value)||s.price;if(di)s.duration=parseInt(di.value)||60;
+  });
+  try{await save();toast('✅ تم حفظ الخدمات');}catch{toast('❌ فشل');}
+}
+async function saveHours(){
+  const ws=document.getElementById('wStart');const we=document.getElementById('wEnd');
+  data.workHours={start:ws.options[ws.selectedIndex].value,end:we.options[we.selectedIndex].value};
+  try{await save();toast('✅ تم حفظ الإعدادات');}catch{toast('❌ فشل');}
+}
+async function toggleDay(key){
+  if(!data.disabledDays)data.disabledDays=[];
+  const was=data.disabledDays.includes(key);
+  if(was)data.disabledDays=data.disabledDays.filter(d=>d!==key);else data.disabledDays.push(key);
+  try{await save();toast(was?'✅ تم تفعيل اليوم':'🚫 تم تعطيل اليوم');renderSettings(document.getElementById('mainContent'));}
+  catch{if(was)data.disabledDays.push(key);else data.disabledDays=data.disabledDays.filter(d=>d!==key);}
+}
+async function changePass(){
+  const old=document.getElementById('oldPass')?.value;const nw=document.getElementById('newPass')?.value;
+  if(!old||!nw){toast('أدخل كلمة المرور الحالية والجديدة');return;}
+  if(nw.length<4){toast('كلمة المرور الجديدة يجب أن تكون 4 أحرف على الأقل');return;}
+  const oldH=await hashPass(old);
+  const cfgSnap=await getDoc(configRef);
+  const list=cfgSnap.exists()&&cfgSnap.data().list?cfgSnap.data().list:[];
+  const found=list.find(b=>b.id===currentUser.id);
+  if(!found||found.passwordHash!==oldH){toast('❌ كلمة المرور الحالية غلط');return;}
+  found.passwordHash=await hashPass(nw);
+  await setDoc(configRef,{list},{merge:true});
+  document.getElementById('oldPass').value='';document.getElementById('newPass').value='';
+  toast('✅ تم تغيير كلمة المرور');
+}
+async function clearAll(){
+  if(!confirm('تحذير: سيتم مسح كل الحجوزات النشطة!'))return;
+  if(prompt('اكتب "مسح" للتأكيد:')!=='مسح'){toast('❌ تم الإلغاء');return;}
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`sunshave_${todayK()}.json`;a.click();URL.revokeObjectURL(url);
+  const bk=[...data.bookings];data.bookings=[];
+  try{await save();render();toast('✅ تم المسح + نسخة احتياطية');}catch{data.bookings=bk;toast('❌ فشل');}
+}
+
+// ── MANAGER: BARBERS ──
+function renderBarbersMgr(cont){
+  cont.innerHTML=`<div class="sec" style="margin-top:14px">
+    <div class="sec-hdr"><div class="sec-lbl">إدارة الحلاقين</div></div>
+    <button class="add-barber-btn" onclick="openBarberModal()">➕ إضافة حلاق جديد</button>
+    <div id="barbersMgrList">${renderBarberCards()}</div>
+    <div class="scard" style="margin-top:16px;border-color:rgba(201,168,76,0.2)">
+      <div class="stitle">👑 إعدادات المدير</div>
+      <div class="srow"><div class="slbl">كلمة مرور المدير الجديدة</div><input class="sinp" id="mgrPass" type="password" placeholder="كلمة المرور الجديدة..."/></div>
+      <button class="save-btn" onclick="changeMgrPass()">🔒 تغيير كلمة مرور المدير</button>
+    </div>
+  </div>`;
+}
+function renderBarberCards(){
+  if(!barbersList.length)return`<div class="empty"><div class="empty-icon">👥</div><p>لا يوجد حلاقين بعد</p></div>`;
+  return barbersList.map(b=>`<div class="barber-mgr-card">
+    <div class="barber-mgr-avatar">${b.photo?`<img src="${b.photo}" alt="${b.name}"/>`:`<span style="font-size:22px">✂️</span>`}</div>
+    <div class="barber-mgr-info">
+      <div class="barber-mgr-name">${b.name}</div>
+      <div class="barber-mgr-detail">🔑 ${b.username||'—'} • 📡 ${b.ntfyTopic||'—'}</div>
+      ${b.role?`<div class="barber-mgr-detail">${b.role}</div>`:''}
+    </div>
+    <div class="barber-mgr-actions">
+      <button class="mgr-edit-btn" onclick="openBarberModal('${b.id}')">✏️</button>
+      <button class="mgr-del-btn" onclick="deleteBarber('${b.id}')">🗑️</button>
+    </div>
+  </div>`).join('');
+}
+
+// barber modal
+function openBarberModal(barberId=null){
+  editingBarberId=barberId;barberPhotoBase64=null;
+  const b=barberId?barbersList.find(x=>x.id===barberId):null;
+  document.getElementById('barberModalTitle').textContent=barberId?'تعديل الحلاق':'إضافة حلاق جديد';
+  document.getElementById('bm-name').value=b?.name||'';
+  document.getElementById('bm-role').value=b?.role||'حلاق';
+  document.getElementById('bm-user').value=b?.username||'';
+  document.getElementById('bm-pass').value='';
+  document.getElementById('bm-ntfy').value=b?.ntfyTopic||'';
+  document.getElementById('bm-wa').value=b?.whatsapp||'';
+  document.getElementById('bm-ig').value=b?.instagram||'';
+  document.getElementById('bm-rating').value=b?.rating||5;
+  const preview=document.getElementById('bm-photo-preview');
+  if(b?.photo){preview.src=b.photo;}else{preview.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Ccircle cx='40' cy='40' r='40' fill='%231A1A10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='30' fill='%23C9A84C'%3E✂️%3C/text%3E%3C/svg%3E";}
+  document.getElementById('barberModal').style.display='flex';
+}
+function closeBarberModal(){document.getElementById('barberModal').style.display='none';}
+window.closeBarberModal=closeBarberModal;
+
+function onPhotoChange(e){
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    barberPhotoBase64=ev.target.result;
+    document.getElementById('bm-photo-preview').src=barberPhotoBase64;
+  };reader.readAsDataURL(f);
+}
+window.onPhotoChange=onPhotoChange;
+
+async function saveBarberModal(){
+  const name=document.getElementById('bm-name').value.trim();
+  const role=document.getElementById('bm-role').value.trim()||'حلاق';
+  const user=document.getElementById('bm-user').value.trim();
+  const pass=document.getElementById('bm-pass').value;
+  const ntfy=document.getElementById('bm-ntfy').value.trim();
+  const wa=document.getElementById('bm-wa').value.trim();
+  const ig=document.getElementById('bm-ig').value.trim().replace('@','');
+  const rating=parseFloat(document.getElementById('bm-rating').value)||5;
+  if(!name){toast('أدخل اسم الحلاق');return;}
+  if(!user){toast('أدخل اسم المستخدم');return;}
+  if(!editingBarberId&&!pass){toast('أدخل كلمة المرور للحلاق الجديد');return;}
+  let passwordHash=editingBarberId?barbersList.find(b=>b.id===editingBarberId)?.passwordHash:'';
+  if(pass)passwordHash=await hashPass(pass);
+  const photo=barberPhotoBase64||(editingBarberId?barbersList.find(b=>b.id===editingBarberId)?.photo:null)||null;
+  const barberData={
+    id:editingBarberId||'barber'+Date.now(),
+    name,role,username:user,passwordHash,ntfyTopic:ntfy,rating,
+    whatsapp:wa,instagram:ig,
+    photo,active:true,
+  };
+  if(editingBarberId){
+    const idx=barbersList.findIndex(b=>b.id===editingBarberId);
+    if(idx>=0)barbersList[idx]=barberData;else barbersList.push(barberData);
+  } else barbersList.push(barberData);
+  await setDoc(configRef,{list:barbersList},{merge:true});
+  closeBarberModal();
+  toast(`✅ تم ${editingBarberId?'تعديل':'إضافة'} الحلاق ${name}`);
+  renderBarbersMgr(document.getElementById('mainContent'));
+}
+window.saveBarberModal=saveBarberModal;
+
+async function deleteBarber(id){
+  if(!confirm('حذف هذا الحلاق وكل بياناته؟'))return;
+  barbersList=barbersList.filter(b=>b.id!==id);
+  await setDoc(configRef,{list:barbersList},{merge:true});
+  toast('🗑️ تم الحذف');
+  renderBarbersMgr(document.getElementById('mainContent'));
+}
+window.deleteBarber=deleteBarber;
+window.openBarberModal=openBarberModal;
+
+async function changeMgrPass(){
+  const np=document.getElementById('mgrPass')?.value;
+  if(!np||np.length<4){toast('كلمة المرور يجب 4 أحرف على الأقل');return;}
+  const h=await hashPass(np);
+  await setDoc(managerRef,{username:'manager',passwordHash:h,name:'المدير'},{merge:true});
+  document.getElementById('mgrPass').value='';
+  toast('✅ تم تغيير كلمة مرور المدير');
+}
+window.changeMgrPass=changeMgrPass;
+
+// ── ntfy ──
+async function sendNtfy(title,body,topic){
+  const t=topic||currentUser?.ntfyTopic||'sunshave-haider-2026';
+  try{await fetch(`https://ntfy.sh/${t}?title=${encodeURIComponent(title)}&priority=high&tags=scissors`,{method:'POST',mode:'no-cors',body});}catch{}
+}
+
+// ── checkNew ──
+function checkNew(){
+  const c=data.bookings.filter(b=>!b.cancelled).length;
+  if(lastCount>0&&c>lastCount){
+    try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.setValueAtTime(880,ctx.currentTime);o.frequency.setValueAtTime(1100,ctx.currentTime+0.1);g.gain.setValueAtTime(0.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.5);o.start();o.stop(ctx.currentTime+0.5);}catch{}
+    const diff=c-lastCount;toast(`🔔 حجز جديد! (${diff})`);
+    const newest=data.bookings.filter(b=>!b.cancelled).slice(-diff);
+    newest.forEach(b=>sendNtfy('🔔 حجز جديد — Sun Shave',`👤 ${b.name}\n✂️ ${b.service}\n🕐 ${b.slot}\n📅 ${b.day||b.dateKey}\n📞 ${b.phone}`,currentUser?.ntfyTopic));
+  }
+  lastCount=c;
+}
+
+// ── init manager if first time ──
+async function ensureManagerExists(){
+  try{
+    const snap=await getDoc(managerRef);
+    if(!snap.exists()||!snap.data().passwordHash){
+      const h=await hashPass('admin1234');
+      await setDoc(managerRef,{username:'manager',passwordHash:h,name:'المدير'},{merge:true});
+    }
+  }catch{}
+}
+
+// ── expose globals ──
+window.doLogin=doLogin;
+window.showManualForm=showManualForm;window.hideManualForm=hideManualForm;
+window.updateMSlots=updateMSlots;window.saveManual=saveManual;
+window.remind=remind;window.cancelB=cancelB;window.cancelLate=cancelLate;
+window.markDone=markDone;window.saveNote=saveNote;window.sendWait=sendWait;
+window.notifyWait=notifyWait;window.addExp=addExp;
+window.saveServices=saveServices;window.addSvc=addSvc;window.delSvc=delSvc;
+window.saveHours=saveHours;window.toggleDay=toggleDay;
+window.changePass=changePass;window.clearAll=clearAll;
+window.renderBookingCards=renderBookingCards;
+window._reloadData=async()=>{
+  if(currentUser?.type==='barber')await loadBarberData(currentUser.id);
+  else await loadManagerData();
+  render();toast('🔄 تم التحديث');
+};
+
+// enter key in login
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('loginScreen').style.display==='none')return;
+  if(e.key==='Enter')doLogin();
+});
+
+// init
+(async()=>{
+  await ensureManagerExists();
+})();
+</script>
+</body>
+</html>

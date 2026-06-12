@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sun Shave — احجز موعدك</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --black:#0A0A08;--dark:#111108;--card:#18180F;
+  --gold:#C9A84C;--gold2:#E8C96A;--gold3:#F5E199;--gold-dim:#7A6020;
+  --text:#F0E8D0;--muted:#7A7060;--border:#2A2510;--border2:#3A3318;
+}
+body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--black);min-height:100vh;color:var(--text);}
+
+/* LOADER */
+.loader{position:fixed;inset:0;background:var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;}
+.loader-ring{width:50px;height:50px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader p{margin-top:14px;font-size:12px;color:var(--muted);letter-spacing:3px;}
+
+/* HEADER */
+.hero{
+  background:var(--dark);position:relative;overflow:hidden;
+  padding:28px 20px 24px;text-align:center;
+  border-bottom:1px solid var(--border2);
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom, rgba(10,10,10,0.55) 0%, rgba(10,10,10,0.75) 100%), url('data:image/jpeg;base64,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') center/cover no-repeat;
+}
+.logo-wrap{position:relative;z-index:1;margin:0 auto 16px;}
+.brand-name{font-family:'Cinzel',serif;font-size:28px;font-weight:900;letter-spacing:6px;background:linear-gradient(180deg,var(--gold3) 0%,var(--gold) 60%,var(--gold-dim) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;position:relative;z-index:1;}
+.brand-sub{font-size:10px;letter-spacing:5px;color:var(--muted);margin-top:6px;position:relative;z-index:1;}
+.hero-line{width:60px;height:1px;background:linear-gradient(to right,transparent,var(--gold),transparent);margin:12px auto 0;position:relative;z-index:1;}
+
+/* LAYOUT */
+.page{max-width:460px;margin:0 auto;padding:0 16px 100px;}
+.sec{margin-top:28px;}
+.sec-label{font-size:9px;font-weight:700;letter-spacing:4px;color:var(--gold-dim);display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.sec-label::before,.sec-label::after{content:'';flex:1;height:1px;background:var(--border2);}
+.divider{height:1px;background:var(--border2);margin:24px 0;}
+
+/* ─── BARBER PICKER ─── */
+#barberPicker{background:var(--black);}
+/* ── barber row ── */
+.barbers-row{
+  display:flex;gap:24px;overflow-x:auto;padding:24px 20px 20px;
+  justify-content:center;flex-wrap:wrap;max-width:460px;margin:0 auto;
+}
+.barbers-row::-webkit-scrollbar{display:none;}
+.barber-card{
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;position:relative;transition:transform .2s;
+  flex-shrink:0;
+}
+.barber-card:hover{transform:translateY(-3px);}
+.barber-avatar-wrap{
+  position:relative;width:90px;height:90px;margin-bottom:10px;
+}
+.barber-avatar{
+  width:90px;height:90px;border-radius:50%;overflow:hidden;
+  border:2.5px solid rgba(201,168,76,0.25);
+  background:var(--dark);display:flex;align-items:center;justify-content:center;
+  transition:border-color .2s,box-shadow .2s;
+}
+.barber-card:hover .barber-avatar,
+.barber-card.sel .barber-avatar{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(201,168,76,0.25),0 0 20px rgba(201,168,76,0.3);
+}
+.barber-avatar img{width:100%;height:100%;object-fit:cover;}
+.barber-avatar-placeholder{font-size:36px;}
+/* نجمة المختار */
+.barber-star{
+  position:absolute;bottom:2px;right:2px;
+  width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold-dim),var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;border:2px solid var(--black);
+  opacity:0;transform:scale(.6);transition:all .2s;
+}
+.barber-card.sel .barber-star{opacity:1;transform:scale(1);}
+.barber-name{
+  font-size:14px;font-weight:900;color:var(--text);
+  text-align:center;transition:color .2s;
+}
+.barber-card.sel .barber-name{color:var(--gold);}
+.barber-avatar-placeholder{font-size:36px;}
+
+/* INPUTS */
+.inp-lbl{font-size:11px;color:var(--gold-dim);font-weight:600;display:block;margin-bottom:6px;letter-spacing:1px;}
+.inp{width:100%;background:#0F0F08;border:1px solid var(--border2);border-radius:8px;padding:13px 14px;font-family:'Cairo',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s;}
+.inp::placeholder{color:var(--muted);opacity:.5;}
+.inp:focus{border-color:rgba(201,168,76,0.5);}
+.inp.err{border-color:#8B2020;}
+.err-msg{font-size:11px;color:#C0392B;margin-top:4px;display:none;}
+.inp-wrap{margin-bottom:12px;}
+
+/* SELECTED BARBER CHIP */
+.barber-chip{display:flex;align-items:center;gap:10px;background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.25);border-radius:10px;padding:10px 14px;margin-bottom:4px;cursor:pointer;transition:all .2s;}
+.barber-chip:hover{background:rgba(201,168,76,0.12);}
+.chip-avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--dark);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1.5px solid rgba(201,168,76,0.3);}
+.chip-avatar img{width:100%;height:100%;object-fit:cover;}
+.chip-name{font-size:14px;font-weight:700;color:var(--gold2);}
+.chip-change{font-size:10px;color:var(--muted);margin-top:1px;}
+.chip-arrow{margin-right:auto;color:var(--muted);font-size:13px;}
+
+/* SERVICES */
+.svc-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.svc-btn{background:#0F0F08;border:1px solid var(--border2);border-radius:10px;padding:16px 12px;cursor:pointer;text-align:center;transition:all .2s;position:relative;overflow:hidden;}
+.svc-btn:hover{border-color:rgba(201,168,76,0.3);}
+.svc-btn.sel{background:rgba(201,168,76,0.07);border-color:var(--gold);border-width:1.5px;}
+.svc-name{font-size:13px;font-weight:700;color:var(--text);display:block;}
+.svc-price{font-size:11px;color:var(--gold);font-weight:600;margin-top:3px;display:block;}
+
+/* DAYS */
+.days-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;}
+.days-row::-webkit-scrollbar{display:none;}
+.day-pill{flex-shrink:0;background:#0F0F08;border:1px solid var(--border2);border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;width:58px;transition:all .18s;}
+.day-pill:hover:not(.dis){border-color:rgba(201,168,76,0.3);}
+.day-pill.sel{background:rgba(201,168,76,0.08);border-color:var(--gold);}
+.day-pill.dis{opacity:.25;cursor:not-allowed;}
+.day-pill.today{border-color:rgba(201,168,76,0.4);}
+.dp-name{font-size:9px;color:var(--muted);display:block;margin-bottom:4px;}
+.dp-num{font-size:20px;font-weight:900;color:var(--text);display:block;}
+.day-pill.sel .dp-num,.day-pill.today .dp-num{color:var(--gold);}
+.dp-month{font-size:8px;color:var(--muted);display:block;margin-top:2px;}
+
+/* SLOTS */
+.slots-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.slot-btn{background:#0F0F08;border:1px solid var(--border2);border-radius:7px;padding:11px 4px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center;}
+.slot-btn:hover:not(.bkd):not(.past){border-color:rgba(201,168,76,0.4);color:var(--gold);}
+.slot-btn.sel{background:rgba(201,168,76,0.1);border-color:var(--gold);color:var(--gold2);font-weight:900;}
+.slot-btn.bkd{opacity:.25;cursor:not-allowed;}
+.slot-btn.past{opacity:.15;cursor:not-allowed;text-decoration:line-through;}
+.all-bkd{background:rgba(139,32,32,0.08);border:1px solid rgba(139,32,32,0.2);border-radius:10px;padding:18px;text-align:center;margin-top:6px;}
+.all-bkd p{font-size:14px;color:#EF5350;font-weight:700;}
+.all-bkd small{font-size:11px;color:var(--muted);margin-top:4px;display:block;}
+
+/* BOOK BTN */
+.book-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--gold-dim),var(--gold),var(--gold2));color:var(--black);font-family:'Cairo',sans-serif;font-size:16px;font-weight:900;border:none;border-radius:10px;cursor:pointer;letter-spacing:.5px;box-shadow:0 4px 24px rgba(201,168,76,0.2);transition:all .25s;}
+.book-btn:hover:not(:disabled){box-shadow:0 8px 32px rgba(201,168,76,0.35);transform:translateY(-1px);}
+.book-btn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none;transform:none;}
+.wait-btn{width:100%;padding:13px;background:transparent;border:1px solid rgba(201,168,76,0.3);color:var(--gold);font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;border-radius:10px;cursor:pointer;transition:all .2s;margin-top:10px;}
+.wait-btn:hover{background:rgba(201,168,76,0.06);}
+
+/* SUCCESS */
+.success-view{animation:fadeUp .35s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.success-card{background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:30px 20px;text-align:center;margin-top:28px;}
+.success-title{font-family:'Cinzel',serif;font-size:22px;font-weight:900;background:linear-gradient(180deg,var(--gold3),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.success-sub{font-size:12px;color:var(--muted);margin-bottom:22px;}
+.detail-box{background:#0F0F08;border-radius:10px;padding:2px 14px;margin-bottom:14px;text-align:right;}
+.d-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border2);}
+.d-row:last-child{border:none;}
+.d-row span{font-size:11px;color:var(--muted);}
+.d-row strong{font-size:13px;color:var(--text);}
+.price-row{display:flex;justify-content:space-between;align-items:center;background:rgba(201,168,76,0.07);border:1px solid rgba(201,168,76,0.15);border-radius:10px;padding:12px 16px;margin-bottom:14px;}
+.price-row span{font-size:12px;color:var(--gold);}
+.price-row strong{font-size:20px;font-weight:900;color:var(--gold2);}
+.warn-box{background:rgba(201,168,76,0.04);border:1px solid rgba(201,168,76,0.12);border-radius:10px;padding:14px;font-size:12px;color:var(--muted);line-height:2;margin-bottom:16px;text-align:right;}
+.new-btn{width:100%;padding:14px;background:transparent;border:1px solid var(--border2);border-radius:10px;color:var(--muted);font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;}
+.new-btn:hover{border-color:rgba(201,168,76,0.3);color:var(--gold);}
+
+.wait-ok{background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:30px 20px;text-align:center;margin-top:28px;}
+.wait-ok h2{font-family:'Cinzel',serif;font-size:20px;font-weight:900;color:var(--gold);margin:12px 0 8px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--black);padding:11px 26px;border-radius:50px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;z-index:999;white-space:nowrap;display:none;box-shadow:0 4px 20px rgba(201,168,76,0.4);}
+.hidden{display:none!important;}
+
+/* KIDS/BOYS MODAL */
+.kids-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:800;display:flex;align-items:center;justify-content:center;padding:20px;}
+.kids-modal{background:#13130C;border:1.5px solid var(--border2);border-radius:18px;padding:26px 22px;width:100%;max-width:340px;text-align:center;box-shadow:0 12px 50px rgba(0,0,0,.7);}
+.kids-modal h3{font-family:'Cairo',sans-serif;font-size:16px;color:var(--gold2);margin-bottom:6px;}
+.kids-modal p{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.6;}
+.kids-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:20px;}
+.kids-btn{background:#1A1A10;border:1.5px solid var(--border2);border-radius:10px;color:var(--text);font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;padding:10px 4px;cursor:pointer;transition:all .2s;}
+.kids-btn:hover,.kids-btn.sel{background:linear-gradient(135deg,#C9A84C,#E8C96A);color:#000;border-color:var(--gold);}
+.kids-confirm-btn{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;border:none;border-radius:12px;padding:13px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:900;cursor:pointer;}
+.kids-confirm-btn:disabled{opacity:.4;cursor:default;}
+.kids-cancel{margin-top:10px;background:none;border:none;color:var(--muted);font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;width:100%;}
+
+/* SOCIAL */
+.social-fab{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#0E0E08,#1A1A10);border:1.5px solid rgba(201,168,76,0.35);box-shadow:0 0 18px rgba(201,168,76,0.15),0 4px 14px rgba(0,0,0,0.5);transition:all .25s;text-decoration:none;}
+.social-fab:hover{border-color:rgba(201,168,76,0.8);box-shadow:0 0 28px rgba(201,168,76,0.35),0 6px 20px rgba(0,0,0,0.6);transform:translateY(-3px) scale(1.07);}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="loader-ring"></div><p>SUN SHAVE</p></div>
+
+<div id="appRoot" style="display:none">
+
+<!-- BARBER PICKER -->
+<div id="barberPicker">
+  <div class="hero">
+    <div class="logo-wrap">
+      <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" alt="Sun Shave" style="width:130px;height:130px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(201,168,76,0.6));display:block;margin:0 auto;position:relative;z-index:1;"/>
+    </div>
+    <div class="brand-name">SUN SHAVE</div>
+    <div class="brand-sub">BARBER SHOP</div>
+    <div class="hero-line"></div>
+  </div>
+  <div class="page" style="padding-top:0">
+    <div class="sec" style="margin-top:20px">
+      <div class="sec-label">اختار حلاقك</div>
+      <div class="barbers-row" id="barbersGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING FORM -->
+<div id="bookingView" class="hidden">
+  <div class="hero">
+    <div class="logo-wrap">
+      <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" alt="Sun Shave" style="width:100px;height:100px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(201,168,76,0.6));display:block;margin:0 auto;position:relative;z-index:1;"/>
+    </div>
+    <div class="brand-name">SUN SHAVE</div>
+    <div class="brand-sub">BARBER SHOP</div>
+    <div class="hero-line"></div>
+    <div class="work-badge" id="workBadge" style="display:inline-block;margin-top:12px;font-size:11px;color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:30px;padding:4px 16px;position:relative;z-index:1;">احجز موعدك الآن</div>
+  </div>
+
+  <div id="formView">
+    <div class="page">
+      <!-- Barber mini row (circles only) -->
+      <div id="barberMiniRow" style="display:flex;justify-content:center;gap:14px;padding:16px 16px 0;"></div>
+
+      <div class="sec">
+        <div class="sec-label">بياناتك</div>
+        <div class="inp-wrap">
+          <label class="inp-lbl">الاسم</label>
+          <input class="inp" id="nameInp" placeholder="اكتب اسمك..." maxlength="30"/>
+          <div class="err-msg" id="nameErr">الاسم يجب أن يكون 3 أحرف على الأقل</div>
+        </div>
+        <div class="inp-wrap">
+          <label class="inp-lbl">رقم الواتساب</label>
+          <input class="inp" id="phoneInp" placeholder="07XXXXXXXXX" maxlength="13" type="tel"/>
+          <div class="err-msg" id="phoneErr">أدخل رقم عراقي صحيح</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sec" style="margin-top:0">
+        <div class="sec-label">الخدمة</div>
+        <div class="svc-grid" id="svcGrid"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sec" style="margin-top:0">
+        <div class="sec-label">اليوم</div>
+        <div class="days-row" id="daysRow"></div>
+      </div>
+
+      <div class="sec" id="slotsWrap" style="display:none">
+        <div class="sec-label" id="slotsLabel">الأوقات المتاحة</div>
+        <div class="slots-grid" id="slotsGrid"></div>
+        <div id="allBkdBox" style="display:none">
+          <div class="all-bkd">
+            <p>⏳ كل الأوقات محجوزة!</p>
+            <small>انضم لقائمة الانتظار وسنبلغك عند تفرغ وقت</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="bookBtnWrap">
+        <button class="book-btn" id="bookBtn" disabled onclick="doBook()">اختار الخدمة واليوم والوقت</button>
+      </div>
+      <div id="waitBtnWrap" style="display:none">
+        <button class="wait-btn" onclick="doWaitlist()">+ انضم لقائمة الانتظار</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div id="successView" class="hidden">
+    <div class="page">
+      <div class="success-card success-view">
+        <div style="font-size:50px;margin-bottom:12px">✅</div>
+        <div class="success-title">تم الحجز ✓</div>
+        <div class="success-sub" id="successSub">شكراً لاختيارك Sun Shave</div>
+        <div class="detail-box">
+          <div class="d-row"><span>الاسم</span><strong id="s-name"></strong></div>
+          <div class="d-row"><span>الحلاق</span><strong id="s-barber"></strong></div>
+          <div class="d-row"><span>الخدمة</span><strong id="s-svc"></strong></div>
+          <div class="d-row"><span>التاريخ</span><strong id="s-date"></strong></div>
+          <div class="d-row"><span>الساعة</span><strong id="s-slot"></strong></div>
+          <div class="d-row"><span>الهاتف</span><strong id="s-phone"></strong></div>
+        </div>
+        <div class="price-row"><span>السعر</span><strong id="s-price"></strong></div>
+        <div class="warn-box">
+          🔔 سيتواصل معك الصالون للتأكيد على واتساب<br/>
+          ⚠️ التأخر أكثر من <strong style="color:var(--gold)">15 دقيقة</strong> يلغي حجزك
+        </div>
+        <button class="new-btn" onclick="resetForm()">➕ حجز موعد آخر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WAITLIST SUCCESS -->
+  <div id="waitView" class="hidden">
+    <div class="page">
+      <div class="wait-ok success-view">
+        <div style="font-size:44px">⏳</div>
+        <h2>تمت إضافتك للانتظار</h2>
+        <p style="font-size:13px;color:var(--muted)">سنبلغك على واتساب عند تفرغ وقت ليوم <strong id="w-day" style="color:var(--gold)"></strong></p>
+        <button class="new-btn" style="margin-top:20px" onclick="resetForm()">↩ العودة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end appRoot -->
+
+<!-- SOCIAL -->
+<a href="https://wa.me/9647740838073" target="_blank" aria-label="واتساب" class="social-fab" style="position:fixed;bottom:24px;left:20px;z-index:900;">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F5E199"/><stop offset="100%" stop-color="#C9A84C"/></linearGradient></defs><path fill="url(#wg)" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+<a href="https://instagram.com/sunshave_" target="_blank" aria-label="انستقرام" class="social-fab" style="position:fixed;bottom:24px;right:20px;z-index:900;">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="ig" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F5E199"/><stop offset="100%" stop-color="#C9A84C"/></linearGradient></defs><path fill="url(#ig)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+</a>
+
+<!-- KIDS MODAL -->
+<div class="kids-overlay" id="kidsOverlay" style="display:none">
+  <div class="kids-modal">
+    <h3>👦 حلاقة أطفال</h3>
+    <p>اختر عدد الأطفال<br/><span style="color:var(--gold);font-weight:700">١٥ دقيقة لكل طفل</span></p>
+    <div class="kids-grid" id="kidsGrid"></div>
+    <button class="kids-confirm-btn" id="kidsConfirmBtn" disabled onclick="confirmKids()">تأكيد</button>
+    <button class="kids-cancel" onclick="closeKidsModal()">إلغاء</button>
+  </div>
+</div>
+
+<!-- BOYS MODAL -->
+<div class="kids-overlay" id="boysOverlay" style="display:none">
+  <div class="kids-modal">
+    <h3>🧒 حلاقة صبيان</h3>
+    <p>اختر عدد الصبيان<br/><span style="color:var(--gold);font-weight:700">٣٠ دقيقة لكل صبي</span></p>
+    <div class="kids-grid" id="boysGrid"></div>
+    <button class="kids-confirm-btn" id="boysConfirmBtn" disabled onclick="confirmBoys()">تأكيد</button>
+    <button class="kids-cancel" onclick="closeBoysModal()">إلغاء</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const _app = initializeApp({
+  apiKey:"AIzaSyDe01SVvuEbyOi3KO2gXbQgsmP3i197YB0",
+  authDomain:"ikhtibar-eb823.firebaseapp.com",
+  projectId:"ikhtibar-eb823",
+  storageBucket:"ikhtibar-eb823.firebasestorage.app",
+  messagingSenderId:"961713989996",
+  appId:"1:961713989996:web:84a09e9b1b3a141afb6b49"
+});
+const _db = getFirestore(_app);
+
+// ── مراجع Firebase ──
+function barberDataRef(bid){ return doc(_db,"barbers",bid,"data","main"); }
+function barberProfileRef(bid){ return doc(_db,"barbers",bid,"profile","info"); }
+const configRef = doc(_db,"config","barbers");
+
+const ALL_SLOTS=["12:00 م","1:00 م","2:00 م","3:00 م","4:00 م","5:00 م","6:00 م","7:00 م","8:00 م","9:00 م","10:00 م","11:00 م","12:00 ص","1:00 ص","2:00 ص","3:00 ص","4:00 ص","5:00 ص","6:00 ص","7:00 ص","8:00 ص","9:00 ص","10:00 ص","11:00 ص"];
+const SLOT_H={"12:00 م":12,"1:00 م":13,"2:00 م":14,"3:00 م":15,"4:00 م":16,"5:00 م":17,"6:00 م":18,"7:00 م":19,"8:00 م":20,"9:00 م":21,"10:00 م":22,"11:00 م":23,"12:00 ص":0,"1:00 ص":1,"2:00 ص":2,"3:00 ص":3,"4:00 ص":4,"5:00 ص":5,"6:00 ص":6,"7:00 ص":7,"8:00 ص":8,"9:00 ص":9,"10:00 ص":10,"11:00 ص":11};
+const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+const DEFAULT_SVCS=[
+  {id:'svc1',name:'حلاقة كاملة',price:20000,icon:'✂️',duration:60},
+  {id:'svc2',name:'تحديد ولحية',price:10000,icon:'🪒',duration:30},
+  {id:'svc3',name:'شسوار',price:5000,icon:'💧',duration:15},
+  {id:'svc4',name:'طفل',price:10000,icon:'👦',duration:15},
+  {id:'svc5',name:'تنظيف بشرة عميق',price:15000,icon:'🧴',duration:45},
+  {id:'svc6',name:'تنظيف بشرة عادي',price:8000,icon:'🫧',duration:30},
+  {id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30},
+];
+
+// ── State ──
+let barbersList=[];
+let selBarberId=null,selBarberProfile=null;
+let SVCS=[...DEFAULT_SVCS];
+let db={bookings:[],waitlist:[],disabledDays:[],workHours:{start:"5:00 م",end:"11:00 م"}};
+let selSvc=null,selDateKey=null,selDateLabel=null,selSlot=null,busy=false;
+let kidsCount=0,kidsSelectedTemp=0,kidsOverridePrice=0,kidsOverrideDuration=0;
+let boysCount=0,boysSelectedTemp=0,boysOverridePrice=0,boysOverrideDuration=0;
+const KIDS_DUR_PER=15,BOYS_DUR_PER=30;
+
+function getKidsSvc(){return SVCS.find(s=>s.name&&s.name.includes('طفل'))||null;}
+function isKidsSvc(id){const s=SVCS.find(x=>x.id===id);return !!(s&&s.name&&s.name.includes('طفل'));}
+function kidsUnitPrice(){const s=getKidsSvc();return s?Number(s.price):10000;}
+function getBoysSvc(){return SVCS.find(s=>s.name&&s.name.includes('صبي'))||null;}
+function isBoysSvc(id){const s=SVCS.find(x=>x.id===id);return !!(s&&s.name&&s.name.includes('صبي'));}
+function boysUnitPrice(){const s=getBoysSvc();return s?Number(s.price):10000;}
+function isShiswarSvc(id){if(id==='svc3')return true;const s=SVCS.find(x=>x.id===id);return !!(s&&s.name&&(s.name.includes('شسوار')||s.name.includes('تنظيف بشرة')));}
+
+function dk(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dl(d){return`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;}
+function fmtPrice(p){return Number(p).toLocaleString('ar-IQ')+' د.ع';}
+function next7(){const r=[];const t=new Date();t.setHours(0,0,0,0);for(let i=0;i<7;i++){const d=new Date(t);d.setDate(t.getDate()+i);r.push(d);}return r;}
+function normPhone(p){const c=p.replace(/\D/g,'');return c.startsWith('964')?'0'+c.slice(3):c;}
+function validPhone(p){return/^07[3-9]\d{8}$/.test(normPhone(p));}
+function validName(n){return n.trim().length>=3&&/[\u0600-\u06FFa-zA-Z]/.test(n);}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3000);}
+function durLabel(d){return d<=15?'١٥ د':d<=30?'٣٠ د':d===45?'٤٥ د':d===60?'ساعة':d===90?'ساعة ونص':'ساعتين';}
+function slots(){const wh=db.workHours||{start:"5:00 م",end:"11:00 م"};const si=ALL_SLOTS.indexOf(wh.start);const ei=ALL_SLOTS.indexOf(wh.end);if(si<0||ei<0)return["5:00 م","6:00 م","7:00 م","8:00 م","9:00 م","10:00 م","11:00 م"];return ei>=si?ALL_SLOTS.slice(si,ei+1):[...ALL_SLOTS.slice(si),...ALL_SLOTS.slice(0,ei+1)];}
+function slotDT(dateKey,s){const h=SLOT_H[s];if(h===undefined)return null;const isMid=s&&s.includes('ص')&&h<12;const b=new Date(dateKey+'T00:00:00');if(isMid)b.setDate(b.getDate()+1);b.setHours(Math.floor(h),h%1!==0?30:0,0,0);return b;}
+function isPast(dateKey,s){const t=slotDT(dateKey,s);if(!t)return false;return new Date()>=t;}
+function getSvcDuration(id){const s=(db.services||SVCS).find(x=>x.id===id);return s&&s.duration?Number(s.duration):30;}
+function selDur(){if(isKidsSvc(selSvc)&&kidsOverrideDuration)return kidsOverrideDuration;if(isBoysSvc(selSvc)&&boysOverrideDuration)return boysOverrideDuration;return selSvc?getSvcDuration(selSvc):30;}
+
+function occupiedSlots(b){
+  if(isShiswarSvc(b.serviceId))return[];
+  if((b.kidsCount||0)>0&&isKidsSvc(b.serviceId)){const dur=Number(b.kidsCount)*KIDS_DUR_PER;const count=Math.max(1,Math.ceil(dur/60));const allS=slots();const si=allS.indexOf(b.slot);if(si<0)return[b.slot];return allS.slice(si,Math.min(si+count,allS.length));}
+  if((b.boysCount||0)>0&&isBoysSvc(b.serviceId)){const dur=Number(b.boysCount)*BOYS_DUR_PER;const count=Math.max(1,Math.ceil(dur/60));const allS=slots();const si=allS.indexOf(b.slot);if(si<0)return[b.slot];return allS.slice(si,Math.min(si+count,allS.length));}
+  return[b.slot];
+}
+function isBooked(dateKey,s){return db.bookings.some(b=>{if(b.dateKey!==dateKey||b.cancelled)return false;return occupiedSlots(b).includes(s);});}
+function canBook(dateKey,s){
+  if(isShiswarSvc(selSvc))return !isPast(dateKey,s);
+  if(isPast(dateKey,s))return false;
+  const allS=slots();const si=allS.indexOf(s);if(si<0)return false;
+  let count=1;
+  if(isKidsSvc(selSvc)&&kidsOverrideDuration)count=Math.max(1,Math.ceil(kidsOverrideDuration/60));
+  else if(isBoysSvc(selSvc)&&boysOverrideDuration)count=Math.max(1,Math.ceil(boysOverrideDuration/60));
+  return allS.slice(si,Math.min(si+count,allS.length)).every(x=>!isBooked(dateKey,x));
+}
+function phoneBooked(p){const np=normPhone(p);return db.bookings.some(b=>!b.cancelled&&normPhone(b.phone||'')===np);}
+function allBooked(dateKey){return slots().filter(s=>!isPast(dateKey,s)&&!isBooked(dateKey,s)).length===0;}
+
+// ── شاشة اختيار الحلاق ──
+function starsHtml(r){const full=Math.floor(r||5);const half=(r||5)-full>=0.5;let s='';for(let i=0;i<5;i++){if(i<full)s+='★';else if(i===full&&half)s+='½';else s+='☆';}return s;}
+
+async function loadBarbers(){
+  try{
+    const snap=await getDoc(configRef);
+    if(snap.exists()&&snap.data().list){
+      barbersList=snap.data().list.filter(b=>b.active!==false);
+    } else {
+      // fallback: حلاق واحد مثل النظام القديم
+      barbersList=[{id:'haider',name:'حسين كاظم',role:'حلاق',rating:5,ntfyTopic:'sunshave-haider-2026',active:true}];
+    }
+    renderBarbers();
+  }catch(e){
+    barbersList=[{id:'haider',name:'حسين كاظم',role:'حلاق',rating:5,ntfyTopic:'sunshave-haider-2026',active:true}];
+    renderBarbers();
+  }
+}
+
+async function loadBarberProfile(barberId){
+  try{
+    const snap=await getDoc(barberProfileRef(barberId));
+    if(snap.exists())return snap.data();
+  }catch{}
+  return null;
+}
+
+function renderBarbers(){
+  const g=document.getElementById('barbersGrid');
+  if(!g)return;
+  if(barbersList.length===1){
+    // اختيار تلقائي
+    pickBarber(barbersList[0]);
+    return;
+  }
+  g.innerHTML=barbersList.map(b=>{
+    const photoHtml=b.photo?`<img src="${b.photo}" alt="${b.name}"/>`:`<span class="barber-avatar-placeholder">✂️</span>`;
+    return`<div class="barber-card" id="bc-${b.id}" onclick="window._pickBarber('${b.id}')">
+      <div class="barber-avatar-wrap">
+        <div class="barber-avatar">${photoHtml}</div>
+        <div class="barber-star">★</div>
+      </div>
+      <div class="barber-name">${b.name}</div>
+    </div>`;
+  }).join('');
+}
+
+window._pickBarber=function(bid){
+  // highlight
+  document.querySelectorAll('.barber-card').forEach(el=>el.classList.remove('sel'));
+  const card=document.getElementById('bc-'+bid);
+  if(card)card.classList.add('sel');
+  const b=barbersList.find(x=>x.id===bid);
+  if(b)setTimeout(()=>pickBarber(b),320);
+};
+
+async function pickBarber(barber){
+  selBarberId=barber.id;
+  selBarberProfile=barber;
+  // رسم دوائر صغيرة للحلاقين في أعلى صفحة الحجز
+  const miniRow=document.getElementById('barberMiniRow');
+  if(miniRow&&barbersList.length>0){
+    miniRow.innerHTML=barbersList.map(b=>{
+      const isSel=b.id===barber.id;
+      const photoHtml=b.photo
+        ?`<img src="${b.photo}" alt="${b.name}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`
+        :`<span style="font-size:20px">✂️</span>`;
+      return`<div onclick="window._switchBarber('${b.id}')" style="display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;">
+        <div style="
+          width:${isSel?'56px':'44px'};height:${isSel?'56px':'44px'};border-radius:50%;overflow:hidden;
+          border:${isSel?'2.5px solid var(--gold)':'2px solid rgba(201,168,76,0.2)'};
+          box-shadow:${isSel?'0 0 0 3px rgba(201,168,76,0.2),0 0 16px rgba(201,168,76,0.3)':'none'};
+          background:var(--dark);display:flex;align-items:center;justify-content:center;
+          transition:all .2s;opacity:${isSel?'1':'0.55'};
+        ">${photoHtml}</div>
+        <span style="font-size:11px;font-weight:${isSel?'900':'600'};color:${isSel?'var(--gold)':'var(--muted)'};transition:all .2s;">${b.name}</span>
+      </div>`;
+    }).join('');
+  }
+  // أيقونات واتساب وانستا للحلاق المختار
+  let socialBar=document.getElementById('barberSocialBar');
+  if(!socialBar){
+    socialBar=document.createElement('div');
+    socialBar.id='barberSocialBar';
+    miniRow.insertAdjacentElement('afterend',socialBar);
+  }
+  const waLink=barber.whatsapp?`<a href="https://wa.me/${barber.whatsapp}" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.2);border-radius:8px;padding:7px 14px;text-decoration:none;color:#25D366;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>واتساب</a>`:'';
+  const igLink=barber.instagram?`<a href="https://instagram.com/${barber.instagram}" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(201,168,76,0.06);border:1px solid rgba(201,168,76,0.18);border-radius:8px;padding:7px 14px;text-decoration:none;color:var(--gold);font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>انستقرام</a>`:'';
+  socialBar.innerHTML=(waLink||igLink)?`<div style="display:flex;gap:8px;justify-content:center;padding:10px 16px 0;">${waLink}${igLink}</div>`:'`';
+  // إخفاء picker وإظهار booking
+  document.getElementById('barberPicker').classList.add('hidden');
+  document.getElementById('bookingView').classList.remove('hidden');
+  // تحميل بيانات هذا الحلاق
+  await loadBarberData(barber.id);
+}
+
+function changeBarber(){
+  if(barbersList.length<=1)return;
+  document.getElementById('bookingView').classList.add('hidden');
+  document.getElementById('barberPicker').classList.remove('hidden');
+  selBarberId=null;selBarberProfile=null;
+  selSvc=null;selDateKey=null;selDateLabel=null;selSlot=null;
+  kidsCount=0;kidsOverridePrice=0;kidsOverrideDuration=0;
+  boysCount=0;boysOverridePrice=0;boysOverrideDuration=0;
+}
+
+async function loadBarberData(barberId){
+  try{
+    const ref=barberDataRef(barberId);
+    const snap=await getDoc(ref);
+    if(snap.exists()){
+      const r=snap.data();
+      db={
+        bookings:typeof r.bookings==='string'?JSON.parse(r.bookings):(r.bookings||[]),
+        waitlist:typeof r.waitlist==='string'?JSON.parse(r.waitlist):(r.waitlist||[]),
+        disabledDays:typeof r.disabledDays==='string'?JSON.parse(r.disabledDays):(r.disabledDays||[]),
+        workHours:{start:r.workHoursStart||"5:00 م",end:r.workHoursEnd||"11:00 م"},
+        services:db.services||SVCS,
+      };
+      if(r.services){
+        const loaded=typeof r.services==='string'?JSON.parse(r.services):r.services;
+        if(Array.isArray(loaded)&&loaded.length>0){SVCS=loaded;db.services=loaded;}
+        if(!SVCS.find(s=>s.name&&s.name.includes('صبي')))SVCS.push({id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30});
+        const durMap={'svc1':60,'svc2':30,'svc3':15,'svc4':15,'svc5':45,'svc6':30,'svc7':30};
+        SVCS.forEach(s=>{if(!s.duration)s.duration=durMap[s.id]||60;});
+      }
+    }
+    const wh=db.workHours;
+    const wb=document.getElementById('workBadge');
+    if(wb)wb.textContent=`${wh.start} — ${wh.end}`;
+  }catch(e){toast('خطأ في تحميل البيانات');}
+  renderSvcs();renderDays();updateBtn();
+}
+
+async function saveBarberData(){
+  const ref=barberDataRef(selBarberId);
+  await setDoc(ref,{
+    bookings:JSON.stringify(db.bookings||[]),
+    waitlist:JSON.stringify(db.waitlist||[]),
+    disabledDays:JSON.stringify(db.disabledDays||[]),
+    workHoursStart:(db.workHours&&db.workHours.start)||"5:00 م",
+    workHoursEnd:(db.workHours&&db.workHours.end)||"11:00 م",
+  },{merge:true});
+}
+
+// ── Modals (kids/boys) ──
+function openKidsModal(){
+  const up=kidsUnitPrice();kidsSelectedTemp=kidsCount||0;
+  const g=document.getElementById('kidsGrid');g.innerHTML='';
+  for(let i=1;i<=10;i++){
+    const b=document.createElement('button');b.type='button';
+    b.className='kids-btn'+(kidsSelectedTemp===i?' sel':'');b.textContent=i;
+    b.onclick=()=>{kidsSelectedTemp=i;g.querySelectorAll('.kids-btn').forEach((x,idx)=>x.classList.toggle('sel',idx+1===i));
+      const cb=document.getElementById('kidsConfirmBtn');cb.disabled=false;cb.textContent=`تأكيد — ${i} طفل${i>1?' ('+fmtPrice(i*up)+')':''}`;};
+    g.appendChild(b);
+  }
+  const cb=document.getElementById('kidsConfirmBtn');
+  cb.disabled=kidsSelectedTemp===0;
+  cb.textContent=kidsSelectedTemp>0?`تأكيد — ${kidsSelectedTemp} طفل`:'تأكيد';
+  document.getElementById('kidsOverlay').style.display='flex';
+}
+function closeKidsModal(){document.getElementById('kidsOverlay').style.display='none';if(!kidsCount){selSvc=null;kidsOverridePrice=0;kidsOverrideDuration=0;renderSvcs();}}
+function confirmKids(){
+  if(!kidsSelectedTemp)return;kidsCount=kidsSelectedTemp;
+  kidsOverridePrice=kidsCount*kidsUnitPrice();kidsOverrideDuration=kidsCount*KIDS_DUR_PER;
+  selSvc=SVCS.find(s=>s.name&&s.name.includes('طفل'))?.id||'svc4';
+  document.getElementById('kidsOverlay').style.display='none';selSlot=null;renderSvcs();renderSlots();updateBtn();
+}
+function openBoysModal(){
+  const up=boysUnitPrice();boysSelectedTemp=boysCount||0;
+  const g=document.getElementById('boysGrid');g.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const b=document.createElement('button');b.type='button';
+    b.className='kids-btn'+(boysSelectedTemp===i?' sel':'');b.textContent=i;
+    b.onclick=()=>{boysSelectedTemp=i;g.querySelectorAll('.kids-btn').forEach((x,idx)=>x.classList.toggle('sel',idx+1===i));
+      const cb=document.getElementById('boysConfirmBtn');cb.disabled=false;cb.textContent=`تأكيد — ${i} صبي${i>1?' ('+fmtPrice(i*up)+')':''}`;};
+    g.appendChild(b);
+  }
+  const cb=document.getElementById('boysConfirmBtn');
+  cb.disabled=boysSelectedTemp===0;
+  cb.textContent=boysSelectedTemp>0?`تأكيد — ${boysSelectedTemp} صبي`:'تأكيد';
+  document.getElementById('boysOverlay').style.display='flex';
+}
+function closeBoysModal(){document.getElementById('boysOverlay').style.display='none';if(!boysCount){selSvc=null;boysOverridePrice=0;boysOverrideDuration=0;renderSvcs();}}
+function confirmBoys(){
+  if(!boysSelectedTemp)return;boysCount=boysSelectedTemp;
+  boysOverridePrice=boysCount*boysUnitPrice();boysOverrideDuration=boysCount*BOYS_DUR_PER;
+  selSvc=SVCS.find(s=>s.name&&s.name.includes('صبي'))?.id||'svc7';
+  document.getElementById('boysOverlay').style.display='none';selSlot=null;renderSvcs();renderSlots();updateBtn();
+}
+
+// ── UI Rendering ──
+function renderSvcs(){
+  const g=document.getElementById('svcGrid');if(!g)return;g.innerHTML='';
+  SVCS.forEach(s=>{
+    const b=document.createElement('button');b.className='svc-btn'+(selSvc===s.id?' sel':'');
+    const isKids=isKidsSvc(s.id);const isBoys=isBoysSvc(s.id);
+    const dp=isKids&&kidsOverridePrice?kidsOverridePrice:isBoys&&boysOverridePrice?boysOverridePrice:s.price;
+    const dd=isKids&&kidsOverrideDuration?kidsOverrideDuration:isBoys&&boysOverrideDuration?boysOverrideDuration:(s.duration||30);
+    const extra=isKids&&kidsCount?`<span style="font-size:10px;color:var(--gold);margin-top:2px;display:block">👦 ${kidsCount} طفل</span>`:isBoys&&boysCount?`<span style="font-size:10px;color:var(--gold);margin-top:2px;display:block">🧒 ${boysCount} صبي</span>`:'';
+    b.innerHTML=`<span class="svc-name">${s.name}</span><span class="svc-price">${fmtPrice(dp)}</span>${extra}<span style="font-size:9px;color:var(--muted);margin-top:2px;display:block">⏱ ${durLabel(dd)}</span>`;
+    b.onclick=()=>{
+      if(isKids){openKidsModal();}
+      else if(isBoys){openBoysModal();}
+      else{kidsCount=0;boysCount=0;selSvc=s.id;selSlot=null;renderSvcs();renderSlots();updateBtn();}
+    };
+    g.appendChild(b);
+  });
+}
+function renderDays(){
+  const g=document.getElementById('daysRow');if(!g)return;g.innerHTML='';
+  const todayK=dk(new Date());
+  next7().forEach(d=>{
+    const key=dk(d);const dis=(db.disabledDays||[]).includes(key);
+    const c=document.createElement('div');
+    c.className='day-pill'+(selDateKey===key?' sel':'')+(dis?' dis':'')+(key===todayK?' today':'');
+    c.innerHTML=`<span class="dp-name">${DAYS[d.getDay()]}</span><span class="dp-num">${d.getDate()}</span><span class="dp-month">${MONTHS[d.getMonth()]}</span>`;
+    if(!dis)c.onclick=()=>{selDateKey=key;selDateLabel=dl(d);selSlot=null;renderDays();renderSlots();updateBtn();};
+    g.appendChild(c);
+  });
+}
+function renderSlots(){
+  const wrap=document.getElementById('slotsWrap');if(!wrap)return;
+  if(!selDateKey){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  const dur=selDur();
+  const lbl=selSvc?` — مدة الخدمة: ${durLabel(dur)}`:'';
+  document.getElementById('slotsLabel').textContent=`الأوقات — ${selDateLabel}${lbl}`;
+  const g=document.getElementById('slotsGrid');g.innerHTML='';
+  const full=allBooked(selDateKey);
+  document.getElementById('allBkdBox').style.display=full?'block':'none';
+  document.getElementById('waitBtnWrap').style.display=full?'block':'none';
+  document.getElementById('bookBtnWrap').style.display=full?'none':'block';
+  slots().forEach(s=>{
+    const past=isPast(selDateKey,s);
+    const bkd=isShiswarSvc(selSvc)?false:isBooked(selDateKey,s);
+    const b=document.createElement('button');
+    if(bkd){b.className='slot-btn bkd';b.textContent=s;b.disabled=true;}
+    else if(past){b.className='slot-btn past';b.textContent=s;b.disabled=true;}
+    else{b.className='slot-btn'+(selSlot===s?' sel':'');b.textContent=s;b.onclick=()=>{selSlot=s;renderSlots();updateBtn();};}
+    g.appendChild(b);
+  });
+}
+function updateBtn(){
+  const name=document.getElementById('nameInp')?.value.trim()||'';
+  const phone=document.getElementById('phoneInp')?.value.trim()||'';
+  const ni=document.getElementById('nameInp'),pi=document.getElementById('phoneInp');
+  const ne=document.getElementById('nameErr'),pe=document.getElementById('phoneErr');
+  if(name&&!validName(name)){ni?.classList.add('err');if(ne)ne.style.display='block';}else{ni?.classList.remove('err');if(ne)ne.style.display='none';}
+  if(phone&&!validPhone(phone)){pi?.classList.add('err');if(pe)pe.style.display='block';}else{pi?.classList.remove('err');if(pe)pe.style.display='none';}
+  const btn=document.getElementById('bookBtn');if(!btn)return;
+  const ok=name&&phone&&validName(name)&&validPhone(phone)&&selSvc&&selDateKey&&selSlot;
+  btn.disabled=!ok;
+  if(ok){
+    const s=SVCS.find(x=>x.id===selSvc);
+    const dp=isKidsSvc(selSvc)&&kidsOverridePrice?kidsOverridePrice:isBoysSvc(selSvc)&&boysOverridePrice?boysOverridePrice:(s?s.price:0);
+    const extra=isKidsSvc(selSvc)&&kidsCount?` • ${kidsCount} طفل`:isBoysSvc(selSvc)&&boysCount?` • ${boysCount} صبي`:'';
+    btn.textContent=`احجز — ${selSlot}${extra} • ${fmtPrice(dp)}`;
+  } else btn.textContent='اختار الخدمة واليوم والوقت';
+}
+
+// ── Booking ──
+async function doBook(){
+  if(busy)return;
+  const name=document.getElementById('nameInp').value.trim();
+  const phone=document.getElementById('phoneInp').value.trim();
+  if(!validName(name)){toast('الاسم يجب 3 أحرف على الأقل');return;}
+  if(!validPhone(phone)){toast('رقم الهاتف غير صحيح');return;}
+  if(!selSvc||!selDateKey||!selSlot)return;
+  if(phoneBooked(phone)){toast('هذا الرقم عنده حجز مسبق!');return;}
+  const btn=document.getElementById('bookBtn');
+  btn.disabled=true;btn.textContent='⏳ جاري الحجز...';busy=true;
+  await loadBarberData(selBarberId);
+  if(!isShiswarSvc(selSvc)&&isBooked(selDateKey,selSlot)){toast('هذا الوقت انحجز للتو!');renderSlots();btn.disabled=false;updateBtn();busy=false;return;}
+  if(phoneBooked(phone)){toast('هذا الرقم عنده حجز مسبق!');btn.disabled=false;updateBtn();busy=false;return;}
+  const svc=SVCS.find(x=>x.id===selSvc);
+  const finalPrice=isKidsSvc(selSvc)&&kidsOverridePrice?kidsOverridePrice:isBoysSvc(selSvc)&&boysOverridePrice?boysOverridePrice:(svc?svc.price:0);
+  const b={
+    id:'ss'+Date.now(),name,phone,
+    service:svc.name+(isKidsSvc(selSvc)&&kidsCount?` (${kidsCount} طفل)`:isBoysSvc(selSvc)&&boysCount?` (${boysCount} صبي)`:''),
+    serviceId:svc.id,price:finalPrice,
+    kidsCount:isKidsSvc(selSvc)?kidsCount:0,kidsDuration:isKidsSvc(selSvc)?kidsOverrideDuration:0,
+    boysCount:isBoysSvc(selSvc)?boysCount:0,boysDuration:isBoysSvc(selSvc)?boysOverrideDuration:0,
+    dateKey:selDateKey,dateLabel:selDateLabel,slot:selSlot,day:selDateLabel,
+    barberId:selBarberId,barberName:selBarberProfile?.name||'—',
+    createdAt:Date.now(),bookedAt:new Date().toLocaleTimeString('ar-IQ'),
+    reminded:false,cancelled:false,note:''
+  };
+  db.bookings.push(b);
+  try{
+    await saveBarberData();
+    // ntfy للحلاق المختار
+    const ntfyTopic=(selBarberProfile?.ntfyTopic)||'sunshave-haider-2026';
+    try{await fetch(`https://ntfy.sh/${ntfyTopic}?title=${encodeURIComponent('🔔 حجز جديد — '+selBarberProfile?.name)}&priority=high&tags=scissors`,{method:'POST',mode:'no-cors',body:`👤 ${b.name}\n✂️ ${b.service}\n🕐 ${b.slot}\n📅 ${b.day}\n📞 ${b.phone}`});}catch{}
+    // success view
+    document.getElementById('s-name').textContent=name;
+    document.getElementById('s-barber').textContent=selBarberProfile?.name||'—';
+    document.getElementById('s-svc').textContent=svc.name;
+    document.getElementById('s-date').textContent=selDateLabel;
+    document.getElementById('s-slot').textContent=selSlot;
+    document.getElementById('s-phone').textContent=phone;
+    document.getElementById('s-price').textContent=fmtPrice(finalPrice);
+    document.getElementById('formView').classList.add('hidden');
+    document.getElementById('successView').classList.remove('hidden');
+  }catch{db.bookings.pop();btn.disabled=false;updateBtn();toast('فشل الحجز، حاول مرة ثانية');}
+  busy=false;
+}
+
+async function doWaitlist(){
+  const name=document.getElementById('nameInp').value.trim();
+  const phone=document.getElementById('phoneInp').value.trim();
+  if(!validName(name)){toast('أدخل اسمك');return;}
+  if(!validPhone(phone)){toast('رقم الهاتف غير صحيح');return;}
+  if(!selDateKey){toast('اختار اليوم أولاً');return;}
+  db.waitlist.push({id:'w'+Date.now(),name,phone,day:selDateLabel,dateKey:selDateKey,barberId:selBarberId,createdAt:Date.now()});
+  try{await saveBarberData();document.getElementById('w-day').textContent=selDateLabel;document.getElementById('formView').classList.add('hidden');document.getElementById('waitView').classList.remove('hidden');}
+  catch{db.waitlist.pop();toast('فشل');}
+}
+
+function resetForm(){
+  selSvc=null;selDateKey=null;selDateLabel=null;selSlot=null;
+  kidsCount=0;kidsOverridePrice=0;kidsOverrideDuration=0;
+  boysCount=0;boysOverridePrice=0;boysOverrideDuration=0;
+  document.getElementById('nameInp').value='';document.getElementById('phoneInp').value='';
+  document.getElementById('successView').classList.add('hidden');
+  document.getElementById('waitView').classList.add('hidden');
+  document.getElementById('formView').classList.remove('hidden');
+  document.getElementById('slotsWrap').style.display='none';
+  document.getElementById('bookBtnWrap').style.display='block';
+  document.getElementById('waitBtnWrap').style.display='none';
+  if(selBarberId){loadBarberData(selBarberId).then(()=>{renderSvcs();renderDays();updateBtn();});}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── Init ──
+(async()=>{
+  try{await loadBarbers();}catch(e){console.error('Firebase error:',e);}
+  document.getElementById('loader').style.display='none';
+  document.getElementById('appRoot').style.display='block';
+  document.getElementById('nameInp').addEventListener('input',updateBtn);
+  document.getElementById('phoneInp').addEventListener('input',updateBtn);
+  window.doBook=doBook;window.doWaitlist=doWaitlist;window.resetForm=resetForm;
+  window.confirmKids=confirmKids;window.closeKidsModal=closeKidsModal;
+  window.confirmBoys=confirmBoys;window.closeBoysModal=closeBoysModal;
+  window._switchBarber=function(bid){
+  const b=barbersList.find(x=>x.id===bid);
+  if(b)pickBarber(b);
+};
+window.changeBarber=changeBarber;
+  setInterval(async()=>{
+    if(!selBarberId)return;
+    try{await loadBarberData(selBarberId);if(selDateKey)renderSlots();}catch{}
+  },15000);
+})();
+</script>
+</body>
+</html>
