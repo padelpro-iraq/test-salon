@@ -361,9 +361,9 @@ async function doLogin(){
     currentUser={type:'barber',id:found.id,name:found.name,ntfyTopic:found.ntfyTopic||''};
     await onLoginSuccess();
   } else {
-    // fallback: حلاق واحد بدون config (نظام قديم)
-    if(u==='haider'&&ph===await hashPass('1234')){
-      currentUser={type:'barber',id:'haider',name:'حسين كاظم',ntfyTopic:'sunshave-haider-2026'};
+    // fallback: حلاق تجريبي بدون config
+    if(u==='barber1'&&ph===await hashPass('1234')){
+      currentUser={type:'barber',id:'barber1',name:'حلاق تجريبي',ntfyTopic:'tajribi-test-2026'};
       await onLoginSuccess();
     } else {
       err.textContent='اسم المستخدم أو كلمة المرور غلط';
@@ -841,6 +841,7 @@ async function saveSocial(){
 }
 window.saveSocial=saveSocial;
 function addSvc(){data.services.push({id:'svc'+Date.now(),name:'خدمة جديدة',price:10000,icon:'✂️',duration:60});renderSettings(document.getElementById('mainContent'));toast('➕ تمت الإضافة — عدّل الاسم والسعر ثم احفظ');}
+function delSvc(id){if(!confirm('حذف هذه الخدمة؟'))return;data.services=data.services.filter(s=>s.id!==id);renderSettings(document.getElementById('mainContent'));toast('🗑️ تم الحذف — لا تنسى تحفظ');}
 async function renderMySettings(cont){
   // المدير يشتغل بـ barberId = 'manager-barber'
   // نضمن وجوده في قائمة الحلاقين
@@ -1014,7 +1015,7 @@ window.changeMgrPass=changeMgrPass;
 
 // ── ntfy ──
 async function sendNtfy(title,body,topic){
-  const t=topic||currentUser?.ntfyTopic||'sunshave-haider-2026';
+  const t=topic||currentUser?.ntfyTopic||'tajribi-test-2026';
   try{await fetch(`https://ntfy.sh/${t}?title=${encodeURIComponent(title)}&priority=high&tags=scissors`,{method:'POST',mode:'no-cors',body});}catch{}
 }
 
