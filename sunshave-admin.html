@@ -274,7 +274,7 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--black);color:
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const _app=initializeApp({
   apiKey:"AIzaSyDe01SVvuEbyOi3KO2gXbQgsmP3i197YB0",
@@ -301,9 +301,10 @@ const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","ي
 let currentUser=null; // {type:'barber'|'manager', id, name, ntfyTopic}
 let barbersList=[];
 let data={bookings:[],waitlist:[],disabledDays:[],archivedBookings:[],expenses:[],workHours:{start:"5:00 م",end:"11:00 م"},services:[]};
-let selDateKey='all',activeTab='bookings',activeSTab='week',lastSync=null,lastCount=0;
+let selDateKey='all',activeTab='bookings',activeSTab='week',lastSync=null,lastCount=0,bookingOwnerFilter='all';
 let editingBarberId=null;
 let barberPhotoBase64=null;
+let _refreshInterval=null;
 
 // ── Helpers ──
 function dk(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -386,18 +387,21 @@ async function onLoginSuccess(){
   buildTabs();
   document.getElementById('loaderApp').style.display='none';
   document.getElementById('mainApp').style.display='block';
-  // auto-refresh
-  setInterval(async()=>{
-    if(activeTab==='settings')return;
+  // auto-refresh — يوقف إذا التاب مخفي توفيراً للـ reads
+  if(_refreshInterval)clearInterval(_refreshInterval);
+  _refreshInterval=setInterval(async()=>{
+    if(document.hidden)return; // لا تقرأ إذا المستخدم مو شايف الصفحة
+    if(activeTab==='settings'||activeTab==='mySettings'||activeTab==='barbers')return;
     try{
       if(currentUser.type==='barber'){await loadBarberData(currentUser.id,true);}
       else{await loadManagerData(true);}
       render();checkNew();
     }catch{}
-  },10000);
+  },15000); // رفعنا من 10 ثواني لـ 15 توفيراً للـ reads
 }
 
 function doLogout(){
+  if(_refreshInterval){clearInterval(_refreshInterval);_refreshInterval=null;}
   document.getElementById('mainApp').style.display='none';
   document.getElementById('loginScreen').style.display='flex';
   document.getElementById('loginUser').value='';
@@ -410,15 +414,7 @@ function doLogout(){
 window.doLogout=doLogout;
 
 // ── Load Data ──
-const DEFAULT_SVCS=[
-  {id:'svc1',name:'حلاقة كاملة',price:20000,icon:'✂️',duration:60},
-  {id:'svc2',name:'تحديد ولحية',price:10000,icon:'🪒',duration:30},
-  {id:'svc3',name:'شسوار',price:5000,icon:'💧',duration:15},
-  {id:'svc4',name:'طفل',price:10000,icon:'👦',duration:15},
-  {id:'svc5',name:'تنظيف بشرة عميق',price:15000,icon:'🧴',duration:45},
-  {id:'svc6',name:'تنظيف بشرة عادي',price:8000,icon:'🫧',duration:30},
-  {id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30},
-];
+const DEFAULT_SVCS=[];
 
 async function loadBarberData(barberId,silent=false){
   try{
@@ -436,7 +432,6 @@ async function loadBarberData(barberId,silent=false){
         services:typeof r.services==='string'?JSON.parse(r.services):(r.services||defaultSvcs),
         pin:r.pin||null
       };
-      if(!data.services.find(s=>s.name&&s.name.includes('صبي')))data.services.push({id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30});
       const dm={'svc1':60,'svc2':30,'svc3':15,'svc4':15,'svc5':45,'svc6':30,'svc7':30};
       data.services.forEach(s=>{if(!s.duration)s.duration=dm[s.id]||60;});
     } else {
@@ -452,27 +447,58 @@ async function loadManagerData(silent=false){
   try{
     const cfgSnap=await getDoc(configRef);
     barbersList=cfgSnap.exists()&&cfgSnap.data().list?cfgSnap.data().list:[];
-    // تحميل حجوزات كل الحلاقين
-    let allBookings=[],allArchived=[],allExpenses=[];
-    for(const b of barbersList){
-      const snap=await getDoc(barberDataRef(b.id));
-      if(snap.exists()){
-        const r=snap.data();
-        const bk=(typeof r.bookings==='string'?JSON.parse(r.bookings):(r.bookings||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
-        const ar=(typeof r.archivedBookings==='string'?JSON.parse(r.archivedBookings):(r.archivedBookings||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
-        const ex=(typeof r.expenses==='string'?JSON.parse(r.expenses):(r.expenses||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
-        allBookings=[...allBookings,...bk];
-        allArchived=[...allArchived,...ar];
-        allExpenses=[...allExpenses,...ex];
-      }
+    // ضمان وجود المدير كحلاق (manager-barber) ضمن القائمة
+    if(!barbersList.find(x=>x.id==='manager-barber')){
+      const mgrSnap=await getDoc(managerRef);
+      const mgrInfo=mgrSnap.exists()?mgrSnap.data():{};
+      window._managerData=mgrInfo;
+      const entry={id:'manager-barber',name:mgrInfo.name||'المدير',role:'مدير/حلاق',username:'manager',passwordHash:mgrInfo.passwordHash||'',ntfyTopic:mgrInfo.ntfyTopic||'',whatsapp:mgrInfo.whatsapp||'',instagram:mgrInfo.instagram||'',photo:mgrInfo.photo||null,active:true};
+      barbersList.push(entry);
+      await setDoc(configRef,{list:barbersList},{merge:true});
     }
-    data={...data,bookings:allBookings,archivedBookings:allArchived,expenses:allExpenses,workHours:{start:"5:00 م",end:"11:00 م"},services:[...DEFAULT_SVCS]};
+    // ── تحميل كل الحلاقين بنفس الوقت بدل for loop متسلسل ──
+    const snaps=await Promise.all(barbersList.map(b=>getDoc(barberDataRef(b.id))));
+    let allBookings=[],allArchived=[],allExpenses=[],mgrWorkHours=null,mgrServices=null;
+    snaps.forEach((snap,i)=>{
+      const b=barbersList[i];
+      if(!snap.exists())return;
+      const r=snap.data();
+      const bk=(typeof r.bookings==='string'?JSON.parse(r.bookings):(r.bookings||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
+      const ar=(typeof r.archivedBookings==='string'?JSON.parse(r.archivedBookings):(r.archivedBookings||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
+      const ex=(typeof r.expenses==='string'?JSON.parse(r.expenses):(r.expenses||[])).map(x=>({...x,barberName:b.name,barberId:b.id}));
+      allBookings=[...allBookings,...bk];
+      allArchived=[...allArchived,...ar];
+      allExpenses=[...allExpenses,...ex];
+      if(b.id==='manager-barber'){
+        mgrWorkHours={start:r.workHoursStart||"5:00 م",end:r.workHoursEnd||"11:00 م"};
+        mgrServices=typeof r.services==='string'?JSON.parse(r.services):(r.services||[]);
+      }
+    });
+    data={...data,bookings:allBookings,archivedBookings:allArchived,expenses:allExpenses,workHours:mgrWorkHours||{start:"5:00 م",end:"11:00 م"},services:mgrServices||[...DEFAULT_SVCS]};
     lastSync=new Date();syncBar(true);
   }catch(e){if(!silent)toast('خطأ في الاتصال');syncBar(false);}
 }
 
+function stripBarberMeta(b){const{barberName,barberId,...rest}=b;return rest;}
+async function saveBarberSubset(barberId,patch){
+  const payload={};
+  Object.keys(patch).forEach(k=>{payload[k]=JSON.stringify(patch[k]);});
+  await setDoc(barberDataRef(barberId),payload,{merge:true});
+}
+async function saveBookingAction(b){
+  if(currentUser.type==='manager'){
+    if(b&&b.barberId==='manager-barber'){
+      await saveBarberSubset('manager-barber',{
+        bookings:data.bookings.filter(x=>x.barberId==='manager-barber').map(stripBarberMeta),
+        archivedBookings:(data.archivedBookings||[]).filter(x=>x.barberId==='manager-barber').map(stripBarberMeta)
+      });
+    }
+    return;
+  }
+  await save();
+}
 async function save(){
-  if(currentUser.type!=='barber')return;
+  if(!currentUser||!currentUser.id)return;
   await setDoc(barberDataRef(currentUser.id),{
     bookings:JSON.stringify(data.bookings||[]),
     waitlist:JSON.stringify(data.waitlist||[]),
@@ -530,10 +556,26 @@ function render(){
 // ── BOOKINGS ──
 let mKidsCount=0,mBoysCount=0;
 function renderBookings(cont){
-  const active=data.bookings.filter(b=>!b.cancelled);
+  let all=data.bookings.filter(b=>!b.cancelled);
+  const isManager=currentUser.type==='manager';
+  let ownerTabsHtml='';
+  if(isManager){
+    const mineCount=all.filter(b=>b.barberId==='manager-barber').length;
+    const othersCount=all.filter(b=>b.barberId!=='manager-barber').length;
+    const total=all.length;
+    const tabs=[
+      {id:'all',lbl:`📋 الكل (${total})`},
+      {id:'mine',lbl:`👑 حجوزاتي (${mineCount})`},
+      {id:'others',lbl:`✂️ حجوزات الحلاقين (${othersCount})`}
+    ];
+    ownerTabsHtml=`<div class="dtabs" style="margin-bottom:10px">${tabs.map(t=>`<button class="dtab${bookingOwnerFilter===t.id?' active':''}" onclick="setOwnerFilter('${t.id}')">${t.lbl}</button>`).join('')}</div>`;
+    if(bookingOwnerFilter==='mine')all=all.filter(b=>b.barberId==='manager-barber');
+    else if(bookingOwnerFilter==='others')all=all.filter(b=>b.barberId!=='manager-barber');
+  }
+  const active=all;
   const reminded=active.filter(b=>b.reminded).length;
   document.getElementById('totalBadge').textContent=`${active.length} حجز`;
-  const managerBadge=currentUser.type==='manager'?`<span style="font-size:10px;color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15);border-radius:20px;padding:2px 8px;margin-right:6px">👑 جميع الحلاقين</span>`:'';
+  const managerBadge=isManager?`<span style="font-size:10px;color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15);border-radius:20px;padding:2px 8px;margin-right:6px">👑 ${bookingOwnerFilter==='mine'?'حجوزاتي':bookingOwnerFilter==='others'?'الحلاقين':'جميع الحلاقين'}</span>`:'';
   cont.innerHTML=`
     <div class="mini-stats">
       <div class="mini-stat"><div class="ms-n" id="st-tot">${active.length}</div><div class="ms-l">إجمالي</div></div>
@@ -544,10 +586,11 @@ function renderBookings(cont){
       <div class="sec-hdr">
         <div class="sec-lbl" style="display:flex;align-items:center">${managerBadge}الحجوزات</div>
         <div class="sec-btns">
-          ${currentUser.type==='barber'?'<button class="sm-btn" onclick="showManualForm()">➕ يدوي</button>':''}
+          ${(currentUser.type==='barber'||(isManager&&bookingOwnerFilter!=='others'))?'<button class="sm-btn" onclick="showManualForm()">➕ يدوي</button>':''}
           <button class="sm-btn" onclick="window._reloadData()">🔄</button>
         </div>
       </div>
+      ${ownerTabsHtml}
       <div id="manualFormWrap" style="display:none"></div>
       <input class="search" id="srch" placeholder="🔍 ابحث بالاسم أو الهاتف..." oninput="renderBookingCards()"/>
       <div class="dtabs" id="dtabs"></div>
@@ -555,9 +598,15 @@ function renderBookings(cont){
     </div>`;
   renderBookingCards();
 }
+function setOwnerFilter(f){bookingOwnerFilter=f;renderBookings(document.getElementById('mainContent'));}
+window.setOwnerFilter=setOwnerFilter;
 
 function renderBookingCards(){
-  const active=data.bookings.filter(b=>!b.cancelled);
+  let active=data.bookings.filter(b=>!b.cancelled);
+  if(currentUser.type==='manager'){
+    if(bookingOwnerFilter==='mine')active=active.filter(b=>b.barberId==='manager-barber');
+    else if(bookingOwnerFilter==='others')active=active.filter(b=>b.barberId!=='manager-barber');
+  }
   const q=(document.getElementById('srch')?.value||'').trim().toLowerCase();
   const days=next7();
   const dtabs=document.getElementById('dtabs');
@@ -589,7 +638,7 @@ function renderBookingCards(){
     const wi=waitInfo(b.id);
     const isManagerView=currentUser.type==='manager';
     const barberTag=isManagerView&&b.barberName?`<span class="tag" style="color:var(--gold);background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.15)">✂️ ${b.barberName}</span>`:'';
-    const canEdit=currentUser.type==='barber';
+    const canEdit=currentUser.type==='barber'||(currentUser.type==='manager'&&b.barberId==='manager-barber');
     return`<div class="card${late?' late':''}">
       <div class="ctop">
         <div style="flex:1;min-width:0">
@@ -644,7 +693,8 @@ function updateMSlots(){
   const dayEl=document.getElementById('mDay');const slotEl=document.getElementById('mSlot');if(!dayEl||!slotEl)return;
   slotEl.innerHTML='<option value="">اختار الساعة</option>';
   const dateKey=dayEl.value;if(!dateKey)return;
-  const booked=new Set(data.bookings.filter(b=>b.dateKey===dateKey&&!b.cancelled).map(b=>b.slot));
+  const relevant=currentUser.type==='manager'?data.bookings.filter(b=>b.barberId==='manager-barber'):data.bookings;
+  const booked=new Set(relevant.filter(b=>b.dateKey===dateKey&&!b.cancelled).map(b=>b.slot));
   slots().forEach(s=>{
     const opt=document.createElement('option');opt.value=s;
     if(booked.has(s)){opt.textContent=`${s} — محجوز`;opt.disabled=true;}else opt.textContent=s;
@@ -659,23 +709,28 @@ async function saveManual(){
   const svcId=svcEl?.value;const svcOpt=Array.from(svcEl?.options||[]).find(o=>o.value===svcId);
   const dateKey=dayEl?.value;const slot=slotEl?.value;
   if(!svcId){toast('اختار الخدمة');return;}if(!dateKey){toast('اختار اليوم');return;}if(!slot){toast('اختار الساعة');return;}
+  // ── تحقق من التضارب قبل الحفظ ──
+  const myBarberId=currentUser.type==='manager'?'manager-barber':currentUser.id;
+  const slotTaken=data.bookings.some(b=>!b.cancelled&&b.dateKey===dateKey&&b.slot===slot&&(b.barberId===myBarberId||currentUser.type==='barber'));
+  if(slotTaken){toast('⚠️ هذا الوقت محجوز — اختار وقت ثاني','warn');return;}
   const price=parseInt(svcOpt?.dataset?.p)||0;const svcName=svcOpt?.dataset?.n||'';
   const dayOpt=Array.from(dayEl?.options||[]).find(o=>o.value===dateKey);const dateLabel=dayOpt?.textContent||dateKey;
   const b={id:'ss'+Date.now(),name,phone,service:svcName,serviceId:svcId,price,kidsCount:0,boysCount:0,dateKey,dateLabel,slot,day:dateLabel,createdAt:Date.now(),bookedAt:new Date().toLocaleTimeString('ar-IQ'),reminded:true,cancelled:false,manual:true,note:''};
+  if(currentUser.type==='manager'){b.barberId='manager-barber';b.barberName=currentUser.name||'المدير';}
   data.bookings.push(b);
-  try{await save();hideManualForm();render();toast(`✅ حُجز ${name}`);}catch{data.bookings.pop();toast('❌ فشل');}
+  try{await saveBookingAction(b);hideManualForm();render();toast(`✅ تم إضافة حجز ${name}`);}catch{data.bookings.pop();toast('❌ فشل إضافة الحجز');}
 }
 
 async function remind(id){
   const b=data.bookings.find(x=>x.id===id);if(!b)return;
   const msg=`السلام عليكم ${b.name} 👋\n\n🔔 تذكير بموعدك في *تجريبي*\n\n✂️ ${b.service}\n📅 ${b.dateLabel||b.day}\n⏰ ${b.slot}\n💰 ${fp(b.price)}\n\n⚠️ التأخر أكثر من 15 دقيقة يلغي حجزك.\n\nتجريبي ☀️`;
   openWA(b.phone,msg);b.reminded=true;
-  try{await save();render();toast(`✅ تذكير لـ ${b.name}`);}catch{b.reminded=false;toast('❌ فشل');}
+  try{await saveBookingAction(b);render();toast(`✅ تذكير لـ ${b.name}`);}catch{b.reminded=false;toast('❌ فشل');}
 }
-async function cancelB(id){if(!confirm('إلغاء هذا الحجز؟'))return;const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await save();render();toast('🗑️ ألغي الموعد');}catch{data.bookings=bk;toast('❌ فشل');}}
-async function cancelLate(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const m=lateMin(b);const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await save();render();toast(`⛔ ألغي حجز ${b.name} — تأخر ${m} دقيقة`);}catch{data.bookings=bk;toast('❌ فشل');}}
-async function markDone(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;if(!confirm(`تأكيد انتهاء خدمة ${b.name}؟`))return;data.bookings=data.bookings.filter(x=>x.id!==id);if(!data.archivedBookings)data.archivedBookings=[];data.archivedBookings.push({...b,completedAt:Date.now(),status:'done'});try{await save();render();toast(`✅ تمت خدمة ${b.name}`);}catch{data.bookings.push(b);data.archivedBookings.pop();toast('❌ فشل');}}
-async function saveNote(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const inp=document.getElementById('note_'+id);if(!inp)return;b.note=inp.value.trim();await save();toast('💾 تم حفظ الملاحظة');}
+async function cancelB(id){if(!confirm('إلغاء هذا الحجز؟'))return;const b=data.bookings.find(x=>x.id===id);const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await saveBookingAction(b);render();toast('🗑️ ألغي الموعد');}catch{data.bookings=bk;toast('❌ فشل');}}
+async function cancelLate(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const m=lateMin(b);const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await saveBookingAction(b);render();toast(`⛔ ألغي حجز ${b.name} — تأخر ${m} دقيقة`);}catch{data.bookings=bk;toast('❌ فشل');}}
+async function markDone(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;if(!confirm(`تأكيد انتهاء خدمة ${b.name}؟`))return;data.bookings=data.bookings.filter(x=>x.id!==id);if(!data.archivedBookings)data.archivedBookings=[];const arcB={...b,completedAt:Date.now(),status:'done'};data.archivedBookings.push(arcB);try{await saveBookingAction(arcB);render();toast(`✅ تمت خدمة ${b.name}`);}catch{data.bookings.push(b);data.archivedBookings.pop();toast('❌ فشل');}}
+async function saveNote(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const inp=document.getElementById('note_'+id);if(!inp)return;b.note=inp.value.trim();await saveBookingAction(b);toast('💾 تم حفظ الملاحظة');}
 function sendWait(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const w=waitInfo(id);if(!w){toast('هذا الحجز مو اليوم');return;}const msg=w.before===0?`السلام عليكم ${b.name} 👋\n\n✂️ دورك الحين في تجريبي!\n\nتفضل مباشرة ☀️`:`السلام عليكم ${b.name} 👋\n\n⏳ وقت انتظارك التقديري:\n👤 في قبلك: ${w.before} زبون\n⏱️ ~${w.mins} دقيقة\n\nتجريبي ☀️`;openWA(b.phone,msg);toast(`📲 أُرسل لـ ${b.name}`);}
 
 // ── STATS ──
@@ -803,16 +858,23 @@ function renderSettings(cont){
       <div class="srow"><div class="slbl">انستقرام (بدون @)</div><input class="sinp" id="settingsIg" placeholder="username" value="${getSocialVal('instagram')}"/></div>
       <button class="save-btn" onclick="saveSocial()">💾 حفظ</button>
     </div>
-    <div class="scard">
+    ${currentUser.type==='barber'?`<div class="scard">
+      <div class="stitle">👤 تغيير اسم المستخدم</div>
+      <div class="srow"><div class="slbl">اسم المستخدم الحالي</div><input class="sinp" value="${(barbersList.find(b=>b.id===currentUser.id)?.username)||''}" disabled style="opacity:.6"/></div>
+      <div class="srow"><div class="slbl">اسم المستخدم الجديد</div><input class="sinp" id="newUsername" placeholder="مثال: 1212"/></div>
+      <div class="srow"><div class="slbl">كلمة المرور (للتأكيد)</div><input class="sinp" id="userChangePass" type="password" placeholder="••••••••"/></div>
+      <button class="save-btn" onclick="changeUsername()">👤 تغيير</button>
+    </div>`:''}
+    ${currentUser.type==='barber'?`<div class="scard">
       <div class="stitle">🔒 تغيير كلمة المرور</div>
       <div class="srow"><div class="slbl">كلمة المرور الحالية</div><input class="sinp" id="oldPass" type="password" placeholder="••••••••"/></div>
       <div class="srow"><div class="slbl">كلمة المرور الجديدة</div><input class="sinp" id="newPass" type="password" placeholder="••••••••"/></div>
       <button class="save-btn" onclick="changePass()">🔒 تغيير</button>
-    </div>
-    <div class="scard" style="border-color:rgba(107,32,32,0.3)">
+    </div>`:''}
+    ${currentUser.type==='barber'?`<div class="scard" style="border-color:rgba(107,32,32,0.3)">
       <div class="stitle" style="color:#EF5350">⚠️ منطقة الخطر</div>
       <button onclick="clearAll()" style="width:100%;padding:11px;background:rgba(107,32,32,0.12);border:1px solid rgba(107,32,32,0.35);border-radius:8px;color:#EF5350;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">🗑️ مسح كل الحجوزات</button>
-    </div>
+    </div>`:''}
   </div>`;
 }
 function getSocialVal(field){
@@ -879,6 +941,25 @@ async function toggleDay(key){
   try{await save();toast(was?'✅ تم تفعيل اليوم':'🚫 تم تعطيل اليوم');renderSettings(document.getElementById('mainContent'));}
   catch{if(was)data.disabledDays.push(key);else data.disabledDays=data.disabledDays.filter(d=>d!==key);}
 }
+async function changeUsername(){
+  const nu=document.getElementById('newUsername')?.value.trim();
+  const pass=document.getElementById('userChangePass')?.value;
+  if(!nu){toast('أدخل اسم المستخدم الجديد');return;}
+  if(!pass){toast('أدخل كلمة المرور للتأكيد');return;}
+  const ph=await hashPass(pass);
+  const cfgSnap=await getDoc(configRef);
+  const list=cfgSnap.exists()&&cfgSnap.data().list?cfgSnap.data().list:[];
+  const found=list.find(b=>b.id===currentUser.id);
+  if(!found||found.passwordHash!==ph){toast('❌ كلمة المرور غلط');return;}
+  if(nu!==found.username&&list.some(b=>b.username===nu)){toast('❌ اسم المستخدم هذا مستخدم من قبل');return;}
+  found.username=nu;
+  await setDoc(configRef,{list},{merge:true});
+  barbersList=list;
+  document.getElementById('userChangePass').value='';
+  toast('✅ تم تغيير اسم المستخدم — استخدمه بالدخول القادم');
+  renderSettings(document.getElementById('mainContent'));
+}
+window.changeUsername=changeUsername;
 async function changePass(){
   const old=document.getElementById('oldPass')?.value;const nw=document.getElementById('newPass')?.value;
   if(!old||!nw){toast('أدخل كلمة المرور الحالية والجديدة');return;}
@@ -910,7 +991,9 @@ function renderBarbersMgr(cont){
     <div id="barbersMgrList">${renderBarberCards()}</div>
     <div class="scard" style="margin-top:16px;border-color:rgba(201,168,76,0.2)">
       <div class="stitle">👑 إعدادات المدير</div>
-      <div class="srow"><div class="slbl">كلمة مرور المدير الجديدة</div><input class="sinp" id="mgrPass" type="password" placeholder="كلمة المرور الجديدة..."/></div>
+      <div class="srow"><div class="slbl">اسم مستخدم المدير الجديد</div><input class="sinp" id="mgrUser" placeholder="مثال: 1212"/></div>
+      <button class="save-btn" onclick="changeMgrUser()">👤 تغيير اسم المستخدم</button>
+      <div class="srow" style="margin-top:10px"><div class="slbl">كلمة مرور المدير الجديدة</div><input class="sinp" id="mgrPass" type="password" placeholder="كلمة المرور الجديدة..."/></div>
       <button class="save-btn" onclick="changeMgrPass()">🔒 تغيير كلمة مرور المدير</button>
     </div>
   </div>`;
@@ -955,8 +1038,20 @@ function onPhotoChange(e){
   const f=e.target.files[0];if(!f)return;
   const reader=new FileReader();
   reader.onload=ev=>{
-    barberPhotoBase64=ev.target.result;
-    document.getElementById('bm-photo-preview').src=barberPhotoBase64;
+    const img=new Image();
+    img.onload=()=>{
+      const MAX=300;
+      let w=img.width,h=img.height;
+      if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}
+      else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+      const canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0,w,h);
+      barberPhotoBase64=canvas.toDataURL('image/jpeg',0.7);
+      document.getElementById('bm-photo-preview').src=barberPhotoBase64;
+    };
+    img.src=ev.target.result;
   };reader.readAsDataURL(f);
 }
 window.onPhotoChange=onPhotoChange;
@@ -982,14 +1077,28 @@ async function saveBarberModal(){
     whatsapp:wa,instagram:ig,
     photo,active:true,
   };
+  // فحص الحجم قبل الحفظ — Firestore حد 1MB لكل وثيقة
+  const testList=[...barbersList];
+  if(editingBarberId){
+    const idx=testList.findIndex(b=>b.id===editingBarberId);
+    if(idx>=0)testList[idx]=barberData;else testList.push(barberData);
+  } else testList.push(barberData);
+  const sizeKB=Math.round(new Blob([JSON.stringify({list:testList})]).size/1024);
+  if(sizeKB>900){toast(`❌ الحجم كبير جداً (${sizeKB}KB) — استخدم صورة أصغر`);return;}
   if(editingBarberId){
     const idx=barbersList.findIndex(b=>b.id===editingBarberId);
     if(idx>=0)barbersList[idx]=barberData;else barbersList.push(barberData);
   } else barbersList.push(barberData);
-  await setDoc(configRef,{list:barbersList},{merge:true});
-  closeBarberModal();
-  toast(`✅ تم ${editingBarberId?'تعديل':'إضافة'} الحلاق ${name}`);
-  renderBarbersMgr(document.getElementById('mainContent'));
+  try{
+    await setDoc(configRef,{list:barbersList},{merge:true});
+    closeBarberModal();
+    toast(`✅ تم ${editingBarberId?'تعديل':'إضافة'} الحلاق ${name}`);
+    renderBarbersMgr(document.getElementById('mainContent'));
+  }catch(err){
+    // تراجع عن التغيير المحلي عند الفشل
+    barbersList=[...testList.length>barbersList.length?barbersList.slice(0,-1):barbersList];
+    toast('❌ فشل الحفظ: '+(err?.message||'خطأ غير معروف'));
+  }
 }
 window.saveBarberModal=saveBarberModal;
 
@@ -1007,11 +1116,19 @@ async function changeMgrPass(){
   const np=document.getElementById('mgrPass')?.value;
   if(!np||np.length<4){toast('كلمة المرور يجب 4 أحرف على الأقل');return;}
   const h=await hashPass(np);
-  await setDoc(managerRef,{username:'manager',passwordHash:h,name:'المدير'},{merge:true});
+  await setDoc(managerRef,{passwordHash:h},{merge:true});
   document.getElementById('mgrPass').value='';
   toast('✅ تم تغيير كلمة مرور المدير');
 }
 window.changeMgrPass=changeMgrPass;
+async function changeMgrUser(){
+  const nu=document.getElementById('mgrUser')?.value.trim();
+  if(!nu){toast('أدخل اسم المستخدم الجديد');return;}
+  await setDoc(managerRef,{username:nu},{merge:true});
+  document.getElementById('mgrUser').value='';
+  toast('✅ تم تغيير اسم مستخدم المدير — استخدمه بالدخول القادم');
+}
+window.changeMgrUser=changeMgrUser;
 
 // ── ntfy ──
 async function sendNtfy(title,body,topic){
@@ -1036,8 +1153,8 @@ async function ensureManagerExists(){
   try{
     const snap=await getDoc(managerRef);
     if(!snap.exists()||!snap.data().passwordHash){
-      const h=await hashPass('admin1234');
-      await setDoc(managerRef,{username:'manager',passwordHash:h,name:'المدير'},{merge:true});
+      const h=await hashPass('1212');
+      await setDoc(managerRef,{username:'1212',passwordHash:h,name:'المدير'},{merge:true});
     }
   }catch{}
 }

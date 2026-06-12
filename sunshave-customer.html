@@ -350,7 +350,7 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--black);min-he
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const _app = initializeApp({
   apiKey:"AIzaSyDe01SVvuEbyOi3KO2gXbQgsmP3i197YB0",
@@ -372,15 +372,7 @@ const SLOT_H={"12:00 م":12,"1:00 م":13,"2:00 م":14,"3:00 م":15,"4:00 م":16,
 const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 
-const DEFAULT_SVCS=[
-  {id:'svc1',name:'حلاقة كاملة',price:20000,icon:'✂️',duration:60},
-  {id:'svc2',name:'تحديد ولحية',price:10000,icon:'🪒',duration:30},
-  {id:'svc3',name:'شسوار',price:5000,icon:'💧',duration:15},
-  {id:'svc4',name:'طفل',price:10000,icon:'👦',duration:15},
-  {id:'svc5',name:'تنظيف بشرة عميق',price:15000,icon:'🧴',duration:45},
-  {id:'svc6',name:'تنظيف بشرة عادي',price:8000,icon:'🫧',duration:30},
-  {id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30},
-];
+const DEFAULT_SVCS=[];
 
 // ── State ──
 let barbersList=[];
@@ -443,12 +435,11 @@ async function loadBarbers(){
     if(snap.exists()&&snap.data().list){
       barbersList=snap.data().list.filter(b=>b.active!==false);
     } else {
-      // fallback: حلاق واحد مثل النظام القديم
-      barbersList=[{id:'barber1',name:'حلاق تجريبي',role:'حلاق',rating:5,ntfyTopic:'tajribi-test-2026',active:true}];
+      barbersList=[];
     }
     renderBarbers();
   }catch(e){
-    barbersList=[{id:'barber1',name:'حلاق تجريبي',role:'حلاق',rating:5,ntfyTopic:'tajribi-test-2026',active:true}];
+    barbersList=[];
     renderBarbers();
   }
 }
@@ -464,6 +455,13 @@ async function loadBarberProfile(barberId){
 function renderBarbers(){
   const g=document.getElementById('barbersGrid');
   if(!g)return;
+  if(barbersList.length===0){
+    g.innerHTML=`<div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;width:100%">
+      لا يوجد حلاقين متاحين حالياً<br/>
+      <span style="font-size:11px;opacity:.7">يرجى المحاولة لاحقاً</span>
+    </div>`;
+    return;
+  }
   if(barbersList.length===1){
     // اختيار تلقائي
     pickBarber(barbersList[0]);
@@ -556,7 +554,7 @@ async function loadBarberData(barberId){
       if(r.services){
         const loaded=typeof r.services==='string'?JSON.parse(r.services):r.services;
         if(Array.isArray(loaded)&&loaded.length>0){SVCS=loaded;db.services=loaded;}
-        if(!SVCS.find(s=>s.name&&s.name.includes('صبي')))SVCS.push({id:'svc7',name:'صبي',price:7500,icon:'🧒',duration:30});
+        else{SVCS=[];db.services=[];}
         const durMap={'svc1':60,'svc2':30,'svc3':15,'svc4':15,'svc5':45,'svc6':30,'svc7':30};
         SVCS.forEach(s=>{if(!s.duration)s.duration=durMap[s.id]||60;});
       }
@@ -706,12 +704,9 @@ async function doBook(){
   if(phoneBooked(phone)){toast('هذا الرقم عنده حجز مسبق!');return;}
   const btn=document.getElementById('bookBtn');
   btn.disabled=true;btn.textContent='⏳ جاري الحجز...';busy=true;
-  await loadBarberData(selBarberId);
-  if(!isShiswarSvc(selSvc)&&isBooked(selDateKey,selSlot)){toast('هذا الوقت انحجز للتو!');renderSlots();btn.disabled=false;updateBtn();busy=false;return;}
-  if(phoneBooked(phone)){toast('هذا الرقم عنده حجز مسبق!');btn.disabled=false;updateBtn();busy=false;return;}
   const svc=SVCS.find(x=>x.id===selSvc);
   const finalPrice=isKidsSvc(selSvc)&&kidsOverridePrice?kidsOverridePrice:isBoysSvc(selSvc)&&boysOverridePrice?boysOverridePrice:(svc?svc.price:0);
-  const b={
+  const newBooking={
     id:'ss'+Date.now(),name,phone,
     service:svc.name+(isKidsSvc(selSvc)&&kidsCount?` (${kidsCount} طفل)`:isBoysSvc(selSvc)&&boysCount?` (${boysCount} صبي)`:''),
     serviceId:svc.id,price:finalPrice,
@@ -722,12 +717,31 @@ async function doBook(){
     createdAt:Date.now(),bookedAt:new Date().toLocaleTimeString('ar-IQ'),
     reminded:false,cancelled:false,note:''
   };
-  db.bookings.push(b);
   try{
-    await saveBarberData();
+    // ── Transaction يمنع ازدواج الحجز 100% حتى لو جاء زبونان بنفس الثانية ──
+    await runTransaction(_db, async(tx)=>{
+      const ref=barberDataRef(selBarberId);
+      const snap=await tx.get(ref);
+      const r=snap.exists()?snap.data():{};
+      const currentBookings=typeof r.bookings==='string'?JSON.parse(r.bookings):(r.bookings||[]);
+      // تحقق من الوقت داخل الـ transaction
+      if(!isShiswarSvc(selSvc)){
+        const conflict=currentBookings.some(b=>!b.cancelled&&b.dateKey===selDateKey&&b.slot===selSlot);
+        if(conflict)throw new Error('SLOT_TAKEN');
+      }
+      // تحقق من رقم الهاتف داخل الـ transaction
+      const np=normPhone(phone);
+      const phoneConflict=currentBookings.some(b=>!b.cancelled&&normPhone(b.phone||'')===np);
+      if(phoneConflict)throw new Error('PHONE_TAKEN');
+      // أضف الحجز وحفظ
+      currentBookings.push(newBooking);
+      tx.set(ref,{bookings:JSON.stringify(currentBookings)},{merge:true});
+    });
+    // نجح — حدّث الـ state المحلي
+    db.bookings.push(newBooking);
     // ntfy للحلاق المختار
     const ntfyTopic=(selBarberProfile?.ntfyTopic)||'tajribi-test-2026';
-    try{await fetch(`https://ntfy.sh/${ntfyTopic}?title=${encodeURIComponent('🔔 حجز جديد — '+selBarberProfile?.name)}&priority=high&tags=scissors`,{method:'POST',mode:'no-cors',body:`👤 ${b.name}\n✂️ ${b.service}\n🕐 ${b.slot}\n📅 ${b.day}\n📞 ${b.phone}`});}catch{}
+    try{await fetch(`https://ntfy.sh/${ntfyTopic}?title=${encodeURIComponent('🔔 حجز جديد — '+selBarberProfile?.name)}&priority=high&tags=scissors`,{method:'POST',mode:'no-cors',body:`👤 ${newBooking.name}\n✂️ ${newBooking.service}\n🕐 ${newBooking.slot}\n📅 ${newBooking.day}\n📞 ${newBooking.phone}`});}catch{}
     // success view
     document.getElementById('s-name').textContent=name;
     document.getElementById('s-barber').textContent=selBarberProfile?.name||'—';
@@ -738,7 +752,12 @@ async function doBook(){
     document.getElementById('s-price').textContent=fmtPrice(finalPrice);
     document.getElementById('formView').classList.add('hidden');
     document.getElementById('successView').classList.remove('hidden');
-  }catch{db.bookings.pop();btn.disabled=false;updateBtn();toast('فشل الحجز، حاول مرة ثانية');}
+  }catch(err){
+    if(err.message==='SLOT_TAKEN'){toast('هذا الوقت انحجز للتو!');renderSlots();}
+    else if(err.message==='PHONE_TAKEN'){toast('هذا الرقم عنده حجز مسبق!');}
+    else{toast('فشل الحجز، حاول مرة ثانية');}
+    btn.disabled=false;updateBtn();
+  }
   busy=false;
 }
 
@@ -784,9 +803,9 @@ function resetForm(){
 };
 window.changeBarber=changeBarber;
   setInterval(async()=>{
-    if(!selBarberId)return;
+    if(!selBarberId||document.hidden)return; // لا تقرأ إذا التاب مخفي
     try{await loadBarberData(selBarberId);if(selDateKey)renderSlots();}catch{}
-  },15000);
+  },20000); // رفعنا من 15 لـ 20 ثانية — يكفي لمنع ازدواج الحجز مع التوفير
 })();
 </script>
 </body>
