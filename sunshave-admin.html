@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Sun Shave — لوحة التحكم</title>
+<title>تجريبي — لوحة التحكم</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -202,9 +202,9 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--black);color:
 <!-- LOGIN -->
 <div id="loginScreen" class="login-screen">
   <div class="login-logo">
-    <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" width="120" height="120" alt="Sun Shave" style="object-fit:contain;display:block;margin:0 auto;"/>
+    <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" width="120" height="120" alt="تجريبي" style="object-fit:contain;display:block;margin:0 auto;"/>
   </div>
-  <div class="login-title">SUN SHAVE</div>
+  <div class="login-title">تجريبي</div>
   <div class="login-sub">لوحة التحكم</div>
   <div class="login-box">
     <label class="login-lbl">اسم المستخدم</label>
@@ -218,16 +218,16 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--black);color:
 
 <!-- LOADER -->
 <div class="loader-app" id="loaderApp" style="display:none">
-  <div class="loader-ring"></div><p>SUN SHAVE</p>
+  <div class="loader-ring"></div><p>تجريبي</p>
 </div>
 
 <!-- APP -->
 <div class="app" id="mainApp" style="display:none">
   <div class="hdr">
     <div class="hdr-left">
-      <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" width="28" height="28" alt="Sun Shave" style="object-fit:contain;"/>
+      <img src="https://raw.githubusercontent.com/Barberhub-iraqi/shams-salon/main/logo.png" width="28" height="28" alt="تجريبي" style="object-fit:contain;"/>
       <div>
-        <div class="hdr-brand">SUN SHAVE</div>
+        <div class="hdr-brand">تجريبي</div>
         <div class="hdr-sub" id="hdrSub">✂️ لوحة التحكم</div>
       </div>
     </div>
@@ -668,7 +668,7 @@ async function saveManual(){
 
 async function remind(id){
   const b=data.bookings.find(x=>x.id===id);if(!b)return;
-  const msg=`السلام عليكم ${b.name} 👋\n\n🔔 تذكير بموعدك في *Sun Shave*\n\n✂️ ${b.service}\n📅 ${b.dateLabel||b.day}\n⏰ ${b.slot}\n💰 ${fp(b.price)}\n\n⚠️ التأخر أكثر من 15 دقيقة يلغي حجزك.\n\nSun Shave ☀️`;
+  const msg=`السلام عليكم ${b.name} 👋\n\n🔔 تذكير بموعدك في *تجريبي*\n\n✂️ ${b.service}\n📅 ${b.dateLabel||b.day}\n⏰ ${b.slot}\n💰 ${fp(b.price)}\n\n⚠️ التأخر أكثر من 15 دقيقة يلغي حجزك.\n\nتجريبي ☀️`;
   openWA(b.phone,msg);b.reminded=true;
   try{await save();render();toast(`✅ تذكير لـ ${b.name}`);}catch{b.reminded=false;toast('❌ فشل');}
 }
@@ -676,7 +676,7 @@ async function cancelB(id){if(!confirm('إلغاء هذا الحجز؟'))return;
 async function cancelLate(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const m=lateMin(b);const bk=[...data.bookings];data.bookings=data.bookings.filter(x=>x.id!==id);try{await save();render();toast(`⛔ ألغي حجز ${b.name} — تأخر ${m} دقيقة`);}catch{data.bookings=bk;toast('❌ فشل');}}
 async function markDone(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;if(!confirm(`تأكيد انتهاء خدمة ${b.name}؟`))return;data.bookings=data.bookings.filter(x=>x.id!==id);if(!data.archivedBookings)data.archivedBookings=[];data.archivedBookings.push({...b,completedAt:Date.now(),status:'done'});try{await save();render();toast(`✅ تمت خدمة ${b.name}`);}catch{data.bookings.push(b);data.archivedBookings.pop();toast('❌ فشل');}}
 async function saveNote(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const inp=document.getElementById('note_'+id);if(!inp)return;b.note=inp.value.trim();await save();toast('💾 تم حفظ الملاحظة');}
-function sendWait(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const w=waitInfo(id);if(!w){toast('هذا الحجز مو اليوم');return;}const msg=w.before===0?`السلام عليكم ${b.name} 👋\n\n✂️ دورك الحين في Sun Shave!\n\nتفضل مباشرة ☀️`:`السلام عليكم ${b.name} 👋\n\n⏳ وقت انتظارك التقديري:\n👤 في قبلك: ${w.before} زبون\n⏱️ ~${w.mins} دقيقة\n\nSun Shave ☀️`;openWA(b.phone,msg);toast(`📲 أُرسل لـ ${b.name}`);}
+function sendWait(id){const b=data.bookings.find(x=>x.id===id);if(!b)return;const w=waitInfo(id);if(!w){toast('هذا الحجز مو اليوم');return;}const msg=w.before===0?`السلام عليكم ${b.name} 👋\n\n✂️ دورك الحين في تجريبي!\n\nتفضل مباشرة ☀️`:`السلام عليكم ${b.name} 👋\n\n⏳ وقت انتظارك التقديري:\n👤 في قبلك: ${w.before} زبون\n⏱️ ~${w.mins} دقيقة\n\nتجريبي ☀️`;openWA(b.phone,msg);toast(`📲 أُرسل لـ ${b.name}`);}
 
 // ── STATS ──
 function renderStats(cont){
@@ -758,7 +758,7 @@ function renderWaitlist(cont){
     :`<div class="empty"><div class="empty-icon">⏳</div><p>القائمة فارغة</p></div>`
   }</div></div>`;
 }
-async function notifyWait(id){const w=data.waitlist.find(x=>x.id===id);if(!w)return;const msg=`السلام عليكم ${w.name} 👋\n\n🎉 تفرغ وقت في Sun Shave ليوم ${w.day}!\n\nاحجز الحين ☀️`;openWA(w.phone,msg);data.waitlist=data.waitlist.filter(x=>x.id!==id);try{await save();render();toast(`✅ تم إبلاغ ${w.name}`);}catch{data.waitlist.push(w);}}
+async function notifyWait(id){const w=data.waitlist.find(x=>x.id===id);if(!w)return;const msg=`السلام عليكم ${w.name} 👋\n\n🎉 تفرغ وقت في تجريبي ليوم ${w.day}!\n\nاحجز الحين ☀️`;openWA(w.phone,msg);data.waitlist=data.waitlist.filter(x=>x.id!==id);try{await save();render();toast(`✅ تم إبلاغ ${w.name}`);}catch{data.waitlist.push(w);}}
 
 // ── SETTINGS (barber only) ──
 function renderSettings(cont){
@@ -1025,7 +1025,7 @@ function checkNew(){
     try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.setValueAtTime(880,ctx.currentTime);o.frequency.setValueAtTime(1100,ctx.currentTime+0.1);g.gain.setValueAtTime(0.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.5);o.start();o.stop(ctx.currentTime+0.5);}catch{}
     const diff=c-lastCount;toast(`🔔 حجز جديد! (${diff})`);
     const newest=data.bookings.filter(b=>!b.cancelled).slice(-diff);
-    newest.forEach(b=>sendNtfy('🔔 حجز جديد — Sun Shave',`👤 ${b.name}\n✂️ ${b.service}\n🕐 ${b.slot}\n📅 ${b.day||b.dateKey}\n📞 ${b.phone}`,currentUser?.ntfyTopic));
+    newest.forEach(b=>sendNtfy('🔔 حجز جديد — تجريبي',`👤 ${b.name}\n✂️ ${b.service}\n🕐 ${b.slot}\n📅 ${b.day||b.dateKey}\n📞 ${b.phone}`,currentUser?.ntfyTopic));
   }
   lastCount=c;
 }
